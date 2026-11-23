@@ -1,0 +1,20 @@
+package net.azisaba.electronics.world.block;
+
+import net.azisaba.electronics.Registries;
+import org.jetbrains.annotations.NotNull;
+import xyz.acrylicstyle.util.serialization.codec.Codec;
+
+import java.util.function.BiFunction;
+
+public class ElectronicsBlocks {
+    public static final Codec<ElectronicsBlock> CODEC = Registries.BLOCK.byNameCodec();
+    public static final GeneratorBlock GENERATOR = register("generator", GeneratorBlock::new, BlockProperties.builder().swingHandOnInteract(true).build());
+
+    public static <T extends ElectronicsBlock> T register(@NotNull String name, @NotNull BiFunction<String, BlockProperties, T> blockSupplier, @NotNull BlockProperties properties) {
+        T block = blockSupplier.apply(name, properties);
+        Registries.BLOCK.register(block);
+        return block;
+    }
+
+    public static void bootstrap() {}
+}

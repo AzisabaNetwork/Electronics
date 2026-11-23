@@ -1,0 +1,42 @@
+package net.azisaba.electronics.world.item;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.azisaba.electronics.Registries;
+import net.azisaba.electronics.world.BlockInteractData;
+import net.azisaba.electronics.world.InteractResult;
+import net.azisaba.electronics.world.block.ElectronicsBlock;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+
+public class WrenchItem extends ElectronicsItem {
+    @Override
+    public @NotNull String getName() {
+        return "wrench";
+    }
+
+    @Override
+    public @NotNull InteractResult useOn(@NotNull BlockInteractData data, @NotNull ItemStack itemStack) {
+        ElectronicsBlock block = data.data().getBlock();
+        block.destroy(data.electronics(), data.player(), data.location(), data.data(), () -> data.setCancelled(true));
+        if (data.isCancelled()) {
+            return InteractResult.PASS;
+        }
+        if (Registries.ITEM.get(BlockItem.nameFor(block)) instanceof BlockItem blockItem) {
+            data.location().getWorld().dropItemNaturally(data.location().clone().add(0.5, 0.5, 0.5), blockItem.defaultItemStack());
+        }
+        if (decrementDamage(itemStack, 1)) {
+            data.player().playSound(data.player().getLocation(), Sound.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 1.0f, 1.0f);
+        }
+        return InteractResult.SUCCESS;
+    }
+
+    @Override
+    public @NotNull ItemStack defaultItemStack() {
+        ItemStack stack = super.defaultItemStack();
+        stack.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
+        stack.setData(DataComponentTypes.MAX_DAMAGE, 128);
+        return stack;
+    }
+}

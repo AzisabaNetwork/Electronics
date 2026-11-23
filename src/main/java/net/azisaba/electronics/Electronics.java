@@ -1,0 +1,17 @@
+package net.azisaba.electronics;
+
+import net.azisaba.electronics.world.RegionFile;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public interface Electronics {
+    @NotNull
+    RegionFile getRegion(@NotNull Location location);
+
+    @Nullable
+    RegionFile getRegionIfLoaded(@NotNull Location location);
+
+    void unloadRegion(@NotNull World world, int regionX, int regionZ);
+}

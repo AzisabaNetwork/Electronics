@@ -1,0 +1,29 @@
+package net.azisaba.electronics.world.block.state;
+
+import net.azisaba.electronics.world.block.state.key.BlockDataKey;
+import org.jetbrains.annotations.NotNull;
+import xyz.acrylicstyle.util.serialization.codec.Codec;
+
+import java.util.Map;
+
+public class ElectronicsBlockData extends BaseElectronicsBlockData<ElectronicsBlockData> {
+    public static final Codec<ElectronicsBlockData> CODEC =
+            Codec.<ElectronicsBlockData>builder()
+                    .group(BlockDataBaseProperties.CODEC.fieldOf("baseProperties").getter(BaseElectronicsBlockData::getBaseProperties),
+                            PROPERTIES_CODEC.fieldOf("data").getter(BaseElectronicsBlockData::getRawDataCopy))
+                    .build(ElectronicsBlockData::new);
+
+    public ElectronicsBlockData(@NotNull BlockDataBaseProperties baseProperties, @NotNull Map<BlockDataKey<?>, Object> data) {
+        super(baseProperties, data);
+    }
+
+    @Override
+    public @NotNull String getName() {
+        return "simple";
+    }
+
+    @Override
+    public @NotNull Codec<ElectronicsBlockData> codec() {
+        return CODEC;
+    }
+}

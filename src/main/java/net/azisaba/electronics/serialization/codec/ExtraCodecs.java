@@ -1,0 +1,59 @@
+package net.azisaba.electronics.serialization.codec;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import org.apache.commons.lang3.ArrayUtils;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+import xyz.acrylicstyle.util.serialization.codec.Codec;
+import xyz.acrylicstyle.util.serialization.decoder.ByteBufValueDecoder;
+import xyz.acrylicstyle.util.serialization.decoder.ValueDecoder;
+import xyz.acrylicstyle.util.serialization.encoder.ByteBufValueEncoder;
+import xyz.acrylicstyle.util.serialization.encoder.ValueEncoder;
+
+import java.util.function.Function;
+
+public class ExtraCodecs {
+    public static final Codec<byte[]> BYTE_ARRAY = Codec.BYTE.array().xmap(ArrayUtils::toPrimitive, ArrayUtils::toObject).named("byte[]");
+    public static final Codec<ItemStack> ITEM_STACK = BYTE_ARRAY.xmap(ItemStack::deserializeBytes, ItemStack::serializeAsBytes).named("ItemStack");
+
+    public static <E> byte @NotNull [] encodeStart(@NotNull Codec<E> codec, @NotNull E value) {
+        ByteBuf buf = Unpooled.buffer();
+        ByteBufValueEncoder encoder = new ByteBufValueEncoder(buf);
+        codec.encode(value, encoder);
+        byte[] array = new byte[buf.writerIndex()];
+        buf.readBytes(array);
+        return array;
+    }
+
+    public static <E> @NotNull E decode(@NotNull Codec<E> codec, byte @NotNull [] data) {
+        return codec.decode(new ByteBufValueDecoder(Unpooled.wrappedBuffer(data)));
+    }
+
+    public static <E, T> @NotNull Codec<E> dispatch(
+            @NotNull Codec<T> keyCodec,
+            @NotNull Function<? super E, ? extends T> typeGetter,
+            @NotNull Function<? super T, ? extends Codec<? extends E>> codecGetter
+    ) {
+        return new Codec<>() {
+            @Override
+            public E decode(@NotNull ValueDecoder decoder) {
+                T type = keyCodec.decode(decoder);
+                return codecGetter.apply(type).decode(decoder);
+            }
+
+            @SuppressWarnings("unchecked")
+            @Override
+            public void encode(@NotNull E value, @NotNull ValueEncoder encoder) {
+                T type = typeGetter.apply(value);
+                keyCodec.encode(type, encoder);
+                Codec<E> valueCodec = (Codec<E>) codecGetter.apply(type);
+                valueCodec.encode(value, encoder);
+            }
+        };
+    }
+
+    public static <E extends Enum<E>> @NotNull Codec<E> ofEnum(@NotNull Class<E> enumClass) {
+        return Codec.<E>builder().group(Codec.STRING.fieldOf("name").getter(Enum::name)).build(name -> Enum.valueOf(enumClass, name));
+    }
+}

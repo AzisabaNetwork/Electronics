@@ -1,0 +1,14 @@
+[versions]
+# plugins
+shadow = "9.6.1"
+paperweight = "2.0.0-beta.24"
+
+# libraries
+acrylicstyle-serialization = "2.0.0-SNAPSHOT"
+
+[libraries]
+acrylicstyle-serialization = { module = "xyz.acrylicstyle.java-util:serialization", version.ref = "acrylicstyle-serialization" }
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+paperweight-userdev = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight" }
