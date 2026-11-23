@@ -50,6 +50,10 @@ public abstract class BaseElectronicsBlockData<O extends BaseElectronicsBlockDat
         return key.getValueType().cast(data.get(key));
     }
 
+    public final <V> V getDataOrDefault(@NotNull BlockDataKey<V> key, @NotNull V defaultValue) {
+        return key.getValueType().cast(data.getOrDefault(key, defaultValue));
+    }
+
     public @NotNull ElectronicsBlock getBlock() {
         return Registries.BLOCK.getOrThrow(getBaseProperties().ownerBlockId());
     }

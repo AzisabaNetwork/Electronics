@@ -53,6 +53,8 @@ public class PlayerListener implements Listener {
                 return;
             }
         }
-        blockData.getBlock().interact(plugin, e, blockData);
+        if (e.getAction().isRightClick()) {
+            blockData.getBlock().interact(plugin, e, blockData);
+        }
     }
 }

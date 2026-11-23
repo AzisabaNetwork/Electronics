@@ -1,5 +1,6 @@
 package net.azisaba.electronics;
 
+import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.RegionFile;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -7,6 +8,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public interface Electronics {
+    void openGeneratorMenu(@NotNull BlockInteractData interaction);
+
     @NotNull
     RegionFile getRegion(@NotNull Location location);
 

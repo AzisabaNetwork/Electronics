@@ -3,10 +3,13 @@ package net.azisaba.electronics;
 import net.azisaba.electronics.command.CommandManager;
 import net.azisaba.electronics.listeners.BlockListener;
 import net.azisaba.electronics.listeners.ChunkListener;
+import net.azisaba.electronics.listeners.GeneratorMenu;
 import net.azisaba.electronics.listeners.PlayerListener;
+import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -24,6 +27,12 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     private final List<RegionFile> loadedRegions = new ArrayList<>();
     private final ReentrantReadWriteLock loadedRegionsLock = new ReentrantReadWriteLock();
+    private final GeneratorMenu generatorMenu = new GeneratorMenu(this);
+
+    @Override
+    public void openGeneratorMenu(@NotNull BlockInteractData interaction) {
+        generatorMenu.open(interaction);
+    }
 
     @Override
     public void onEnable() {
@@ -31,10 +40,16 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         Objects.requireNonNull(getCommand("electronics")).setExecutor(new CommandManager(this));
         registerListeners();
         registerScheduler();
+        for (World world : Bukkit.getWorlds()) {
+            for (Chunk chunk : world.getLoadedChunks()) {
+                loadRegionForChunk(chunk);
+            }
+        }
     }
 
     @Override
     public void onDisable() {
+        generatorMenu.closeAll();
         loadedRegionsLock.writeLock().lock();
         try {
             loadedRegions.forEach(regionFile -> {
@@ -54,6 +69,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         getServer().getPluginManager().registerEvents(new ChunkListener(this), this);
         getServer().getPluginManager().registerEvents(new BlockListener(this), this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
+        getServer().getPluginManager().registerEvents(generatorMenu, this);
     }
 
     private void registerScheduler() {
@@ -61,14 +77,29 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
             loadedRegionsLock.readLock().lock();
             try {
                 loadedRegions.forEach(regionFile -> {
+                    World world = Bukkit.getWorld(regionFile.getWorld());
+                    if (world == null) return;
                     for (BaseElectronicsBlockData<?> blockData : regionFile.getStatesCopy().values()) {
-                        blockData.getBlock().tick(this, blockData);
+                        var position = blockData.getBaseProperties();
+                        if (world.isChunkLoaded(position.x() >> 4, position.z() >> 4)) {
+                            blockData.getBlock().tick(regionFile, world, blockData);
+                        }
                     }
                 });
             } finally {
                 loadedRegionsLock.readLock().unlock();
             }
+            generatorMenu.refresh();
         }, 1, 1);
+    }
+
+    public void loadRegionForChunk(@NotNull Chunk chunk) {
+        World world = chunk.getWorld();
+        Location location = new Location(world, chunk.getX() << 4, 0, chunk.getZ() << 4);
+        if (getRegionIfLoaded(location) == null && Files.exists(RegionFile.getRegionFilePath(
+                world.getName(), RegionFile.getRegionPos(location.getBlockX()), RegionFile.getRegionPos(location.getBlockZ())))) {
+            getRegion(location);
+        }
     }
 
     @Override
@@ -120,10 +151,15 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
             loadedRegionsLock.readLock().unlock();
         }
         if (regionFile == null) return;
+        for (BaseElectronicsBlockData<?> blockData : regionFile.getStatesCopy().values()) {
+            var position = blockData.getBaseProperties();
+            if (world.isChunkLoaded(position.x() >> 4, position.z() >> 4)) return;
+        }
         try {
             regionFile.save();
         } catch (Exception e) {
-            getSLF4JLogger().error("Failed to save region {}; pending data will be lost", regionFile, e);
+            getSLF4JLogger().error("Failed to save region {}; keeping it loaded for retry", regionFile, e);
+            return;
         }
         loadedRegionsLock.writeLock().lock();
         try {

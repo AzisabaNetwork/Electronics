@@ -4,6 +4,9 @@ import net.azisaba.electronics.Registries;
 import net.azisaba.electronics.binarytag.CompoundTag;
 import net.azisaba.electronics.binarytag.StringTag;
 import net.azisaba.electronics.binarytag.Tag;
+import net.azisaba.electronics.world.block.GeneratorBlock;
+import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
+import net.azisaba.electronics.world.block.state.key.BlockDataKey;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
@@ -12,12 +15,35 @@ import org.junit.jupiter.api.Test;
 import xyz.acrylicstyle.util.serialization.decoder.ListValueDecoder;
 import xyz.acrylicstyle.util.serialization.encoder.ListValueEncoder;
 
+import java.util.Map;
+
 public class SerializationTest {
     @BeforeAll
     public static void setup() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         Registries.bootstrap();
+    }
+
+    @Test
+    public void testGeneratorDataKeysSurviveSerialization() {
+        Map<BlockDataKey<?>, Object> properties = Map.of(
+                GeneratorBlock.BURN_TIME, 80,
+                GeneratorBlock.TOTAL_BURN_TIME, 160,
+                GeneratorBlock.STORED_ENERGY, 1200
+        );
+
+        var codec = BaseElectronicsBlockData.PROPERTIES_CODEC;
+        ListValueEncoder encoder = new ListValueEncoder();
+        codec.encode(properties, encoder);
+        var decoded = codec.decode(new ListValueDecoder(encoder.getList(), true));
+
+        Assertions.assertEquals(properties, decoded);
+
+        ListValueEncoder fuelKey = new ListValueEncoder();
+        BlockDataKey.CODEC.encode(GeneratorBlock.FUEL, fuelKey);
+        Assertions.assertEquals(GeneratorBlock.FUEL,
+                BlockDataKey.CODEC.decode(new ListValueDecoder(fuelKey.getList(), true)));
     }
 
     @Test

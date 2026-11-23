@@ -30,6 +30,18 @@ public abstract class BlockDataKey<V> implements CodecSerializable<BlockDataKey<
     public abstract Class<V> getValueType();
 
     @Override
+    public final boolean equals(Object other) {
+        return other instanceof BlockDataKey<?> key
+                && getClass() == key.getClass()
+                && name.equals(key.name);
+    }
+
+    @Override
+    public final int hashCode() {
+        return 31 * getClass().hashCode() + name.hashCode();
+    }
+
+    @Override
     public @NotNull String toString() {
         return "BlockDataKey<" + getValueType().getSimpleName() + ">[" + getName() + "]";
     }

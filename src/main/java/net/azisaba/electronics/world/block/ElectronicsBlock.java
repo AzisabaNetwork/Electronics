@@ -4,6 +4,7 @@ import net.azisaba.electronics.Electronics;
 import net.azisaba.electronics.util.Named;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.InteractResult;
+import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.display.BlockDisplay;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.BlockDataBaseProperties;
@@ -12,6 +13,7 @@ import net.azisaba.electronics.world.item.ElectronicsItem;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -57,6 +59,9 @@ public abstract class ElectronicsBlock implements Named {
         } else {
             result = interactWithoutItem(interactData);
         }
+        if (result == InteractResult.SUCCESS) {
+            e.setCancelled(true);
+        }
         if (result == InteractResult.SUCCESS || properties.swingHandOnInteract()) {
             e.getPlayer().swingMainHand();
         }
@@ -99,7 +104,7 @@ public abstract class ElectronicsBlock implements Named {
                 baseProperties.z() == blockLocation.getBlockZ();
     }
 
-    public void tick(@NotNull Electronics electronics, @NotNull BaseElectronicsBlockData<?> blockData) {
+    public void tick(@NotNull RegionFile region, @NotNull World world, @NotNull BaseElectronicsBlockData<?> blockData) {
     }
 
     /**
