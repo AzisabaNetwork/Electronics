@@ -28,7 +28,7 @@ public final class ListTag implements Tag {
         return Collections.unmodifiableList(list);
     }
 
-    public void put(@NotNull Tag value) {
+    public void add(@NotNull Tag value) {
         list.add(value);
     }
 
@@ -65,5 +65,10 @@ public final class ListTag implements Tag {
     @Override
     public @NotNull ListTag copy() {
         return new ListTag(rawCopy());
+    }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return new net.minecraft.nbt.ListTag(list.stream().map(Tag::toNbt).toList());
     }
 }

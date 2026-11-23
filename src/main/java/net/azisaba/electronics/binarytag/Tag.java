@@ -18,4 +18,6 @@ public sealed interface Tag extends CodecSerializable<Tag>
     }
 
     @NotNull Tag copy();
+
+    @NotNull net.minecraft.nbt.Tag toNbt();
 }

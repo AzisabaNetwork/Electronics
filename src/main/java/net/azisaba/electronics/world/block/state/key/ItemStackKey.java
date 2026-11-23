@@ -29,9 +29,4 @@ public final class ItemStackKey extends BlockDataKey<ItemStack> {
     public @NotNull Codec<? extends BlockDataKey<ItemStack>> codec() {
         return CODEC;
     }
-
-    @Override
-    public @NotNull String toString() {
-        return "ItemStackKey";
-    }
 }

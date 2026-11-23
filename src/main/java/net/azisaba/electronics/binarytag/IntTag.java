@@ -25,4 +25,9 @@ public record IntTag(int value) implements Tag {
     public @NotNull IntTag copy() {
         return new IntTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return net.minecraft.nbt.IntTag.valueOf(value);
+    }
 }

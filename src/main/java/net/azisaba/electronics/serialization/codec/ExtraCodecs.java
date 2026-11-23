@@ -17,7 +17,7 @@ public class ExtraCodecs {
     public static final Codec<byte[]> BYTE_ARRAY = Codec.BYTE.array().xmap(ArrayUtils::toPrimitive, ArrayUtils::toObject).named("byte[]");
     public static final Codec<ItemStack> ITEM_STACK = BYTE_ARRAY.xmap(ItemStack::deserializeBytes, ItemStack::serializeAsBytes).named("ItemStack");
 
-    public static <E> byte @NotNull [] encodeStart(@NotNull Codec<E> codec, @NotNull E value) {
+    public static <E> byte @NotNull [] encodeToBytes(@NotNull Codec<E> codec, @NotNull E value) {
         ByteBuf buf = Unpooled.buffer();
         ByteBufValueEncoder encoder = new ByteBufValueEncoder(buf);
         codec.encode(value, encoder);
@@ -26,7 +26,7 @@ public class ExtraCodecs {
         return array;
     }
 
-    public static <E> @NotNull E decode(@NotNull Codec<E> codec, byte @NotNull [] data) {
+    public static <E> @NotNull E decodeFromBytes(@NotNull Codec<E> codec, byte @NotNull [] data) {
         return codec.decode(new ByteBufValueDecoder(Unpooled.wrappedBuffer(data)));
     }
 

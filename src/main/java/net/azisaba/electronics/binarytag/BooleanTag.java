@@ -25,4 +25,9 @@ public record BooleanTag(boolean value) implements Tag {
     public @NotNull BooleanTag copy() {
         return new BooleanTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return net.minecraft.nbt.ByteTag.valueOf(value);
+    }
 }

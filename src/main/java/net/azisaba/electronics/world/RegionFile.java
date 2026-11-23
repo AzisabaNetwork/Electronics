@@ -102,7 +102,7 @@ public final class RegionFile {
             Path path = getRegionFilePath();
             Path writingPath = path.getParent().resolve(path.getFileName() + ".tmp");
             Files.createDirectories(path.getParent());
-            Files.write(writingPath, ExtraCodecs.encodeStart(CODEC, this));
+            Files.write(writingPath, ExtraCodecs.encodeToBytes(CODEC, this));
             Files.move(writingPath, path, StandardCopyOption.REPLACE_EXISTING);
         }
     }
@@ -164,6 +164,6 @@ public final class RegionFile {
 
     public static @NotNull RegionFile load(@NotNull Path path) throws IOException {
         byte[] data = Files.readAllBytes(path);
-        return ExtraCodecs.decode(RegionFile.CODEC, data);
+        return ExtraCodecs.decodeFromBytes(RegionFile.CODEC, data);
     }
 }

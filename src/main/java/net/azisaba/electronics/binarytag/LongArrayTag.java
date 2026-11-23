@@ -26,4 +26,9 @@ public record LongArrayTag(long[] value) implements Tag {
     public @NotNull LongArrayTag copy() {
         return new LongArrayTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return new net.minecraft.nbt.LongArrayTag(value);
+    }
 }

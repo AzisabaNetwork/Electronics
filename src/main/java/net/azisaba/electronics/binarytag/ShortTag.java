@@ -25,4 +25,9 @@ public record ShortTag(short value) implements Tag {
     public @NotNull ShortTag copy() {
         return new ShortTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return net.minecraft.nbt.ShortTag.valueOf(value);
+    }
 }

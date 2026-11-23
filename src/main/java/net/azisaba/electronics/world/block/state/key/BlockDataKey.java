@@ -43,6 +43,7 @@ public abstract class BlockDataKey<V> implements CodecSerializable<BlockDataKey<
 
     @Override
     public @NotNull String toString() {
-        return "BlockDataKey<" + getValueType().getSimpleName() + ">[" + getName() + "]";
+        return getName();
+        //return "BlockDataKey<" + getValueType().getSimpleName() + ">[" + getName() + "]";
     }
 }

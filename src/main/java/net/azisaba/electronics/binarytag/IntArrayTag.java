@@ -26,4 +26,9 @@ public record IntArrayTag(int[] value) implements Tag {
     public @NotNull IntArrayTag copy() {
         return new IntArrayTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return new net.minecraft.nbt.IntArrayTag(value);
+    }
 }

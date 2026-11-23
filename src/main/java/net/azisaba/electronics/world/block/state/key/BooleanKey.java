@@ -27,9 +27,4 @@ public final class BooleanKey extends BlockDataKey<Boolean> {
     public @NotNull Codec<? extends BlockDataKey<Boolean>> codec() {
         return CODEC;
     }
-
-    @Override
-    public @NotNull String toString() {
-        return "BooleanKey";
-    }
 }

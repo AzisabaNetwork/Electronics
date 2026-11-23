@@ -25,4 +25,9 @@ public record FloatTag(float value) implements Tag {
     public @NotNull FloatTag copy() {
         return new FloatTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return net.minecraft.nbt.FloatTag.valueOf(value);
+    }
 }

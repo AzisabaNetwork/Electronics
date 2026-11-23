@@ -25,4 +25,9 @@ public record LongTag(long value) implements Tag {
     public @NotNull LongTag copy() {
         return new LongTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return net.minecraft.nbt.LongTag.valueOf(value);
+    }
 }

@@ -16,10 +16,10 @@ public record BlockDataBaseProperties(@NotNull String ownerBlockId, int x, int y
                     .build(BlockDataBaseProperties::new);
 
     public byte @NotNull [] serializeAsBytes() {
-        return ExtraCodecs.encodeStart(CODEC, this);
+        return ExtraCodecs.encodeToBytes(CODEC, this);
     }
 
     public static @NotNull BlockDataBaseProperties deserializeFromBytes(byte @NotNull [] bytes) {
-        return ExtraCodecs.decode(CODEC, bytes);
+        return ExtraCodecs.decodeFromBytes(CODEC, bytes);
     }
 }

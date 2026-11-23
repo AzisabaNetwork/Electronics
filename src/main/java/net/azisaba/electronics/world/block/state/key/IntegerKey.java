@@ -27,9 +27,4 @@ public final class IntegerKey extends BlockDataKey<Integer> {
     public @NotNull Codec<? extends BlockDataKey<Integer>> codec() {
         return CODEC;
     }
-
-    @Override
-    public @NotNull String toString() {
-        return "IntegerKey";
-    }
 }

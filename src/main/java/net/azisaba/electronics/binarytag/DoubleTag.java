@@ -25,4 +25,9 @@ public record DoubleTag(double value) implements Tag {
     public @NotNull DoubleTag copy() {
         return new DoubleTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return net.minecraft.nbt.DoubleTag.valueOf(value);
+    }
 }

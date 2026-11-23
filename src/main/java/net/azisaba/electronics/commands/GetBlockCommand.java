@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 
 public class GetBlockCommand implements ElectronicsCommand {
     @Override
-    public void execute(@NotNull Electronics electronics, @NotNull CommandSender sender, @NotNull String @NotNull [] args) throws Exception {
+    public void execute(@NotNull Electronics electronics, @NotNull CommandSender sender, @NotNull String @NotNull [] args) {
         if (!(sender instanceof Player player)) {
             return;
         }
@@ -32,7 +32,7 @@ public class GetBlockCommand implements ElectronicsCommand {
     }
 
     @Override
-    public @NotNull Stream<String> getSuggestions(@NotNull Electronics electronics, @NotNull CommandSender sender, @NotNull String @NotNull [] args) throws Exception {
+    public @NotNull Stream<String> getSuggestions(@NotNull Electronics electronics, @NotNull CommandSender sender, @NotNull String @NotNull [] args) {
         if (!(sender instanceof Player player)) {
             return Stream.empty();
         }

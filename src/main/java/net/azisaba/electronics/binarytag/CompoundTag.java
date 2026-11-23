@@ -4,10 +4,8 @@ import net.azisaba.electronics.serialization.codec.CodecMap;
 import org.jetbrains.annotations.*;
 import xyz.acrylicstyle.util.serialization.codec.Codec;
 
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.TreeMap;
+import java.util.*;
+import java.util.function.Function;
 
 public final class CompoundTag implements Tag {
     public static final Codec<CompoundTag> CODEC =
@@ -46,6 +44,14 @@ public final class CompoundTag implements Tag {
 
     public void putLong(@NotNull String key, long value) {
         put(key, LongTag.of(value));
+    }
+
+    public void putFloat(@NotNull String key, float value) {
+        put(key, FloatTag.of(value));
+    }
+
+    public void putDouble(@NotNull String key, double value) {
+        put(key, DoubleTag.of(value));
     }
 
     public void putShort(@NotNull String key, short value) {
@@ -149,5 +155,18 @@ public final class CompoundTag implements Tag {
     @Override
     public @NotNull CompoundTag copy() {
         return new CompoundTag(rawCopy());
+    }
+
+    public @NotNull Tag computeIfAbsent(String key, @NotNull Function<String, Tag> function) {
+        return map.computeIfAbsent(key, function);
+    }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
+        for (Map.Entry<String, Tag> entry : map.entrySet()) {
+            nbt.put(entry.getKey(), entry.getValue().toNbt());
+        }
+        return nbt;
     }
 }

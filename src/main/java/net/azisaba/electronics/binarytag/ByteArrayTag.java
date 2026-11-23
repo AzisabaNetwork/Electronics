@@ -26,4 +26,9 @@ public record ByteArrayTag(byte[] value) implements Tag {
     public @NotNull ByteArrayTag copy() {
         return new ByteArrayTag(value);
     }
+
+    @Override
+    public @NotNull net.minecraft.nbt.Tag toNbt() {
+        return new net.minecraft.nbt.ByteArrayTag(value);
+    }
 }
