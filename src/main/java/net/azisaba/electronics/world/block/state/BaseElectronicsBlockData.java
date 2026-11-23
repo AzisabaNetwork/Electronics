@@ -34,10 +34,6 @@ public abstract class BaseElectronicsBlockData<O extends BaseElectronicsBlockDat
         return Map.copyOf(data);
     }
 
-    public final <V> @Nullable V setData(@NotNull BlockDataKey<V> key) {
-        return key.getValueType().cast(data.get(key));
-    }
-
     public final <V> void setData(@NotNull BlockDataKey<V> key, @Nullable V value) {
         data.put(key, value);
     }
