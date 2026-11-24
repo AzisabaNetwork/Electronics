@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class ElectronicsItems {
     public static final BlockItem GENERATOR = register(new BlockItem(ElectronicsBlocks.GENERATOR));
+    public static final BlockItem BASIC_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.BASIC_ENERGY_CUBE));
     public static final WrenchItem WRENCH = register(new WrenchItem());
 
     public static <I extends ElectronicsItem> I register(@NotNull I item) {

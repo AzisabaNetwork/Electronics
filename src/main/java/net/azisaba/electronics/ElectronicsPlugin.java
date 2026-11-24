@@ -3,6 +3,7 @@ package net.azisaba.electronics;
 import net.azisaba.electronics.command.CommandManager;
 import net.azisaba.electronics.listeners.BlockListener;
 import net.azisaba.electronics.listeners.ChunkListener;
+import net.azisaba.electronics.listeners.EnergyCubeMenu;
 import net.azisaba.electronics.listeners.GeneratorMenu;
 import net.azisaba.electronics.listeners.PlayerListener;
 import net.azisaba.electronics.world.BlockInteractData;
@@ -28,10 +29,16 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     private final List<RegionFile> loadedRegions = new ArrayList<>();
     private final ReentrantReadWriteLock loadedRegionsLock = new ReentrantReadWriteLock();
     private final GeneratorMenu generatorMenu = new GeneratorMenu(this);
+    private final EnergyCubeMenu energyCubeMenu = new EnergyCubeMenu();
 
     @Override
     public void openGeneratorMenu(@NotNull BlockInteractData interaction) {
         generatorMenu.open(interaction);
+    }
+
+    @Override
+    public void openEnergyCubeMenu(@NotNull BlockInteractData interaction) {
+        energyCubeMenu.open(interaction);
     }
 
     @Override
@@ -50,6 +57,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     @Override
     public void onDisable() {
         generatorMenu.closeAll();
+        energyCubeMenu.closeAll();
         loadedRegionsLock.writeLock().lock();
         try {
             loadedRegions.forEach(regionFile -> {
@@ -70,6 +78,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         getServer().getPluginManager().registerEvents(new BlockListener(this), this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(generatorMenu, this);
+        getServer().getPluginManager().registerEvents(energyCubeMenu, this);
     }
 
     private void registerScheduler() {
@@ -90,6 +99,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
                 loadedRegionsLock.readLock().unlock();
             }
             generatorMenu.refresh();
+            energyCubeMenu.refresh();
         }, 1, 1);
     }
 
