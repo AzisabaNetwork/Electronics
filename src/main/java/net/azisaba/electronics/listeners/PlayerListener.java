@@ -44,7 +44,7 @@ public class PlayerListener implements Listener {
         BaseElectronicsBlockData<?> blockData = region.getBlockData(location);
         if (blockData == null) return;
         BlockInteractData data = new BlockInteractData(plugin, blockData, location, e.getPlayer(), e.getBlockFace(), e.getHand(), true);
-        if (item != null) {
+        if (item != null && e.getAction().isRightClick()) {
             if (item.useOn(data, itemStack) == InteractResult.SUCCESS) {
                 e.getPlayer().swingMainHand();
             }

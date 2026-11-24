@@ -7,6 +7,7 @@ import net.azisaba.electronics.listeners.EnergyCubeMenu;
 import net.azisaba.electronics.listeners.GeneratorMenu;
 import net.azisaba.electronics.listeners.PlayerListener;
 import net.azisaba.electronics.world.BlockInteractData;
+import net.azisaba.electronics.world.EnergyTransfer;
 import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import org.bukkit.Bukkit;
@@ -83,6 +84,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
 
     private void registerScheduler() {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
+            EnergyTransfer energyTransfer = new EnergyTransfer();
             loadedRegionsLock.readLock().lock();
             try {
                 loadedRegions.forEach(regionFile -> {
@@ -92,9 +94,11 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
                         var position = blockData.getBaseProperties();
                         if (world.isChunkLoaded(position.x() >> 4, position.z() >> 4)) {
                             blockData.getBlock().tick(regionFile, world, blockData);
+                            energyTransfer.add(world, regionFile, blockData);
                         }
                     }
                 });
+                energyTransfer.transfer();
             } finally {
                 loadedRegionsLock.readLock().unlock();
             }

@@ -13,6 +13,7 @@ import org.jetbrains.annotations.UnmodifiableView;
 import xyz.acrylicstyle.util.serialization.codec.Codec;
 
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public abstract class BaseElectronicsBlockData<O extends BaseElectronicsBlockData<O>> implements CodecSerializable<O>, Named {
@@ -48,6 +49,16 @@ public abstract class BaseElectronicsBlockData<O extends BaseElectronicsBlockDat
 
     public final <V> V getDataOrDefault(@NotNull BlockDataKey<V> key, @NotNull V defaultValue) {
         return key.getValueType().cast(data.getOrDefault(key, defaultValue));
+    }
+
+    public final @NotNull O edit(@NotNull Consumer<O> action) {
+        action.accept(getThis());
+        return getThis();
+    }
+
+    @SuppressWarnings("unchecked")
+    protected final @NotNull O getThis() {
+        return (O) this;
     }
 
     public @NotNull ElectronicsBlock getBlock() {

@@ -17,18 +17,29 @@ import org.joml.Vector3f;
 
 import java.util.Objects;
 
-public record SimpleBlockDisplay(ItemStack item) implements BlockDisplay {
+public class SimpleBlockDisplay implements BlockDisplay {
+    private final ItemStack item;
+
+    public SimpleBlockDisplay(ItemStack item) {
+        this.item = item;
+    }
+
     @Override
     public @Nullable BlockDataBaseProperties destroy(@NotNull Location location) {
         if (location.getBlock().getType() != Material.GLASS) return null;
         location.getBlock().setType(Material.AIR, false);
-        World world = Objects.requireNonNull(location.getWorld(), "provided location has no world");byte[] data = null;
-        for (ItemDisplay itemDisplay : world.getNearbyEntitiesByType(ItemDisplay.class, entityLocation(location), 0.1, entity -> entity.getPersistentDataContainer().has(Identifiers.BLOCK_TYPE, PersistentDataType.BYTE_ARRAY))) {
-            data = itemDisplay.getPersistentDataContainer().get(Identifiers.BLOCK_TYPE, PersistentDataType.BYTE_ARRAY);
+        World world = Objects.requireNonNull(location.getWorld(), "provided location has no world");
+        BlockDataBaseProperties baseProperties = null;
+        for (ItemDisplay itemDisplay : world.getNearbyEntitiesByType(ItemDisplay.class, entityLocation(location), 1.1, entity -> entity.getPersistentDataContainer().has(Identifiers.BLOCK_TYPE, PersistentDataType.BYTE_ARRAY))) {
+            byte[] localData = itemDisplay.getPersistentDataContainer().get(Identifiers.BLOCK_TYPE, PersistentDataType.BYTE_ARRAY);
+            if (localData == null) continue;
+            BlockDataBaseProperties localBaseProperties = BlockDataBaseProperties.deserializeFromBytes(localData);
+            if (localBaseProperties.x() != location.getBlock().getX() || localBaseProperties.y() != location.getBlock().getY() || localBaseProperties.z() != location.getBlock().getZ())
+                continue;
+            baseProperties = localBaseProperties;
             itemDisplay.remove();
         }
-        if (data == null) return null;
-        return BlockDataBaseProperties.deserializeFromBytes(data);
+        return baseProperties;
     }
 
     @Override
@@ -52,5 +63,9 @@ public record SimpleBlockDisplay(ItemStack item) implements BlockDisplay {
 
     public @NotNull Location entityLocation(@NotNull Location location) {
         return new Location(location.getWorld(), location.getBlockX() + 0.5, location.getBlockY() + 0.5, location.getBlockZ() + 0.5);
+    }
+
+    public ItemStack item() {
+        return item;
     }
 }

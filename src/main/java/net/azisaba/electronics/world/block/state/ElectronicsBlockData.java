@@ -4,6 +4,7 @@ import net.azisaba.electronics.world.block.state.key.BlockDataKey;
 import org.jetbrains.annotations.NotNull;
 import xyz.acrylicstyle.util.serialization.codec.Codec;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class ElectronicsBlockData extends BaseElectronicsBlockData<ElectronicsBlockData> {
@@ -13,8 +14,12 @@ public class ElectronicsBlockData extends BaseElectronicsBlockData<ElectronicsBl
                             PROPERTIES_CODEC.fieldOf("data").getter(BaseElectronicsBlockData::getRawDataCopy))
                     .build(ElectronicsBlockData::new);
 
-    public ElectronicsBlockData(@NotNull BlockDataBaseProperties baseProperties, @NotNull Map<BlockDataKey<?>, Object> data) {
+    private ElectronicsBlockData(@NotNull BlockDataBaseProperties baseProperties, @NotNull Map<BlockDataKey<?>, Object> data) {
         super(baseProperties, data);
+    }
+
+    public ElectronicsBlockData(@NotNull BlockDataBaseProperties baseProperties) {
+        super(baseProperties, new HashMap<>());
     }
 
     @Override

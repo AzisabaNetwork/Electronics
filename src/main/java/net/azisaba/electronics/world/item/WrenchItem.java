@@ -18,6 +18,13 @@ public class WrenchItem extends ElectronicsItem {
 
     @Override
     public @NotNull InteractResult useOn(@NotNull BlockInteractData data, @NotNull ItemStack itemStack) {
+        if (!data.player().isSneaking()) {
+            InteractResult result = data.data().getBlock().onWrench(data);
+            if (result == InteractResult.SUCCESS) {
+                data.setCancelled(true);
+            }
+            return result;
+        }
         ElectronicsBlock block = data.data().getBlock();
         block.destroy(data.electronics(), data.player(), data.location(), data.data(), () -> data.setCancelled(true));
         if (data.isCancelled()) {
@@ -29,6 +36,7 @@ public class WrenchItem extends ElectronicsItem {
         if (decrementDamage(itemStack, 1)) {
             data.player().playSound(data.player().getLocation(), Sound.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 1.0f, 1.0f);
         }
+        data.setCancelled(true);
         return InteractResult.SUCCESS;
     }
 

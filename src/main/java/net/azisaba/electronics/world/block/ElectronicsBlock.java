@@ -22,7 +22,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashMap;
 import java.util.Objects;
 
 public abstract class ElectronicsBlock implements Named {
@@ -115,6 +114,10 @@ public abstract class ElectronicsBlock implements Named {
     public void onRemove(@NotNull Location location, @NotNull BaseElectronicsBlockData<?> blockData) {
     }
 
+    public @NotNull InteractResult onWrench(@NotNull BlockInteractData data) {
+        return InteractResult.PASS;
+    }
+
     /**
      * Called when the block is about to be destroyed. This event is cancellable via {@link BlockInteractData#setCancelled(boolean)}
      * @param electronics the electronics
@@ -136,7 +139,7 @@ public abstract class ElectronicsBlock implements Named {
     }
 
     public @NotNull BaseElectronicsBlockData<?> createBlockData(@NotNull Location location, @NotNull ElectronicsItem item, @NotNull ItemStack itemStack) {
-        return new ElectronicsBlockData(createBaseProperties(location), new HashMap<>());
+        return new ElectronicsBlockData(createBaseProperties(location));
     }
 
     public abstract @NotNull BlockDisplay getBlockDisplay();

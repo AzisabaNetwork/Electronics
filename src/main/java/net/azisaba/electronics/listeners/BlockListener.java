@@ -2,6 +2,7 @@ package net.azisaba.electronics.listeners;
 
 import net.azisaba.electronics.ElectronicsPlugin;
 import net.azisaba.electronics.world.RegionFile;
+import net.azisaba.electronics.world.block.ElectronicsBlock;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.item.BlockItem;
 import net.azisaba.electronics.world.item.ElectronicsItem;
@@ -38,6 +39,7 @@ public class BlockListener implements Listener {
         RegionFile region = plugin.getRegion(location);
         BaseElectronicsBlockData<?> blockData = blockItem.getBlock().createBlockData(location, item, itemStack);
         region.setBlockData(location, blockData);
-        blockData.getBlock().getBlockDisplay().spawnBlock(location, blockData);
+        ElectronicsBlock block = blockData.getBlock();
+        block.getBlockDisplay().spawnBlock(location, blockData);
     }
 }

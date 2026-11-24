@@ -13,13 +13,14 @@ import net.azisaba.electronics.world.block.state.key.ItemStackKey;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.BlockFace;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 @SuppressWarnings("UnstableApiUsage")
-public class GeneratorBlock extends ElectronicsBlock {
+public class GeneratorBlock extends ElectronicsBlock implements EnergyStorage {
     private static final BlockDisplay BLOCK_DISPLAY =
             BlockDisplay.simple(
                     ItemStackUtils.builder(Material.IRON_BLOCK)
@@ -35,6 +36,26 @@ public class GeneratorBlock extends ElectronicsBlock {
 
     public GeneratorBlock(@NotNull String name, @NotNull BlockProperties properties) {
         super(name, properties);
+    }
+
+    @Override
+    public IntegerKey energyKey() {
+        return STORED_ENERGY;
+    }
+
+    @Override
+    public int energyCapacity() {
+        return MAX_STORED_ENERGY;
+    }
+
+    @Override
+    public int energyOutputLimit() {
+        return ENERGY_PER_TICK;
+    }
+
+    @Override
+    public boolean canOutput(BaseElectronicsBlockData<?> data, BlockFace face) {
+        return face.isCartesian();
     }
 
     @Override

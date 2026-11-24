@@ -3,6 +3,7 @@ package net.azisaba.electronics.serialization.codec;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.commons.lang3.ArrayUtils;
+import org.bukkit.block.BlockFace;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import xyz.acrylicstyle.util.serialization.codec.Codec;
@@ -16,6 +17,7 @@ import java.util.function.Function;
 public class ExtraCodecs {
     public static final Codec<byte[]> BYTE_ARRAY = Codec.BYTE.array().xmap(ArrayUtils::toPrimitive, ArrayUtils::toObject).named("byte[]");
     public static final Codec<ItemStack> ITEM_STACK = BYTE_ARRAY.xmap(ItemStack::deserializeBytes, ItemStack::serializeAsBytes).named("ItemStack");
+    public static final Codec<BlockFace> BLOCK_FACE = ofEnum(BlockFace.class);
 
     public static <E> byte @NotNull [] encodeToBytes(@NotNull Codec<E> codec, @NotNull E value) {
         ByteBuf buf = Unpooled.buffer();
