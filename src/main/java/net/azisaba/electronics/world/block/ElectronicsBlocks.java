@@ -10,6 +10,7 @@ public class ElectronicsBlocks {
     public static final Codec<ElectronicsBlock> CODEC = Registries.BLOCK.byNameCodec();
     public static final GeneratorBlock GENERATOR = register("generator", GeneratorBlock::new, BlockProperties.builder().swingHandOnInteract(true).build());
     public static final BasicEnergyCubeBlock BASIC_ENERGY_CUBE = register("basic_energy_cube", BasicEnergyCubeBlock::new, BlockProperties.builder().swingHandOnInteract(true).build());
+    public static final VoidLiquidPumpBlock VOID_LIQUID_PUMP = register("void_liquid_pump", VoidLiquidPumpBlock::new, BlockProperties.builder().build());
 
     public static <T extends ElectronicsBlock> T register(@NotNull String name, @NotNull BiFunction<String, BlockProperties, T> blockSupplier, @NotNull BlockProperties properties) {
         T block = blockSupplier.apply(name, properties);

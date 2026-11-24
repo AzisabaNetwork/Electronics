@@ -98,10 +98,10 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
                         }
                     }
                 });
-                energyTransfer.transfer();
             } finally {
                 loadedRegionsLock.readLock().unlock();
             }
+            energyTransfer.transfer();
             generatorMenu.refresh();
             energyCubeMenu.refresh();
         }, 1, 1);

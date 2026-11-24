@@ -5,6 +5,8 @@ import net.azisaba.electronics.Registries;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.InteractResult;
 import net.azisaba.electronics.world.block.ElectronicsBlock;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.inventory.ItemStack;
@@ -42,11 +44,14 @@ public class WrenchItem extends ElectronicsItem {
         return InteractResult.SUCCESS;
     }
 
+    @SuppressWarnings("UnstableApiUsage")
     @Override
     public @NotNull ItemStack defaultItemStack() {
         ItemStack stack = super.defaultItemStack();
         stack.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
         stack.setData(DataComponentTypes.MAX_DAMAGE, 128);
+        stack.setData(DataComponentTypes.ITEM_MODEL, Key.key("electronics", "wrench"));
+        stack.setData(DataComponentTypes.ITEM_NAME, Component.translatable("item.electronics.wrench"));
         return stack;
     }
 }

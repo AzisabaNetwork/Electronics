@@ -1,6 +1,5 @@
 package net.azisaba.electronics.world.block;
 
-import io.papermc.paper.datacomponent.item.CustomModelData;
 import net.azisaba.electronics.util.ItemStackUtils;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.InteractResult;
@@ -10,6 +9,8 @@ import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.ElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.key.IntegerKey;
 import net.azisaba.electronics.world.block.state.key.ItemStackKey;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -19,12 +20,11 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-@SuppressWarnings("UnstableApiUsage")
 public class GeneratorBlock extends ElectronicsBlock implements EnergyStorage {
     private static final BlockDisplay BLOCK_DISPLAY =
             BlockDisplay.simple(
                     ItemStackUtils.builder(Material.IRON_BLOCK)
-                            .customModelData(CustomModelData.customModelData().addString("e9s_generator").build())
+                            .itemModel(Key.key("electronics", "generator"))
                             .build());
 
     public static final int MAX_STORED_ENERGY = 24000;
@@ -115,7 +115,14 @@ public class GeneratorBlock extends ElectronicsBlock implements EnergyStorage {
     }
 
     @Override
-    public @NotNull Material getItemMaterial() {
-        return Material.IRON_BLOCK;
+    public @NotNull ItemStack defaultItemStack() {
+        return ItemStackUtils.builder(Material.IRON_BLOCK)
+                .itemModel(Key.key("electronics", "generator"))
+                .build();
+    }
+
+    @Override
+    public @NotNull Component getDisplayName() {
+        return Component.translatable("block.electronics.generator");
     }
 }

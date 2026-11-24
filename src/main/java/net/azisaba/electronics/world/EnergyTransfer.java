@@ -1,6 +1,8 @@
 package net.azisaba.electronics.world;
 
 import net.azisaba.electronics.world.block.EnergyStorage;
+import net.azisaba.electronics.world.block.EnergyConsumer;
+import net.azisaba.electronics.world.block.EnergyReceiver;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -14,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntUnaryOperator;
 
 public final class EnergyTransfer {
     private static final List<BlockFace> FACES = List.of(
@@ -29,11 +32,11 @@ public final class EnergyTransfer {
     private final Map<World, Circuit> worlds = new HashMap<>();
 
     public void add(World world, RegionFile region, BaseElectronicsBlockData<?> data) {
-        if (!(data.getBlock() instanceof EnergyStorage storage)) return;
+        if (!(data.getBlock() instanceof EnergyReceiver receiver)) return;
 
         var position = data.getBaseProperties();
         Circuit circuit = worlds.computeIfAbsent(world, Circuit::new);
-        circuit.machines.put(new Position(position.x(), position.y(), position.z()), new Machine(region, data, storage));
+        circuit.machines.put(new Position(position.x(), position.y(), position.z()), new Machine(world, region, data, receiver));
     }
 
     public void transfer() {
@@ -83,7 +86,7 @@ public final class EnergyTransfer {
 
         private Machine receiverAt(Position position, BlockFace face) {
             Machine machine = machines.get(position);
-            return machine != null && machine.storage.canInput(machine.data, face) ? machine : null;
+            return machine != null && machine.receiver.canInput(machine.data, face) ? machine : null;
         }
 
         private Set<Machine> receiversOnCable(Position start) {
@@ -122,30 +125,48 @@ public final class EnergyTransfer {
     private static final class Machine {
         private final RegionFile region;
         private final BaseElectronicsBlockData<?> data;
+        private final EnergyReceiver receiver;
         private final EnergyStorage storage;
+        private final World world;
+        private IntUnaryOperator energyInput;
         private int energy;
         private int inputLeft;
         private int outputLeft;
 
-        private Machine(RegionFile region, BaseElectronicsBlockData<?> data, EnergyStorage storage) {
+        private Machine(World world, RegionFile region, BaseElectronicsBlockData<?> data, EnergyReceiver receiver) {
+            this.world = world;
             this.region = region;
             this.data = data;
-            this.storage = storage;
-            this.energy = Math.max(0, data.getDataOrDefault(storage.energyKey(), 0));
-            this.inputLeft = storage.energyInputLimit();
+            this.receiver = receiver;
+            this.storage = receiver instanceof EnergyStorage battery ? battery : null;
+            this.inputLeft = receiver.energyInputLimit();
             // Charge received during this transfer pass is available for output on the next tick.
-            this.outputLeft = Math.min(storage.energyOutputLimit(), energy);
+            if (storage != null) {
+                this.energy = Math.max(0, data.getDataOrDefault(storage.energyKey(), 0));
+                this.outputLeft = Math.min(storage.energyOutputLimit(), energy);
+            }
         }
 
         private void sendTo(Machine target) {
-            int room = target.storage.energyCapacity() - target.energy;
-            int amount = Math.min(Math.min(outputLeft, target.inputLeft), room);
+            int offered = Math.min(outputLeft, target.inputLeft);
+            if (offered <= 0) return;
+            int amount = target.receive(offered);
             if (amount <= 0) return;
 
             outputLeft -= amount;
             target.inputLeft -= amount;
             setEnergy(energy - amount);
-            target.setEnergy(target.energy + amount);
+        }
+
+        private int receive(int offered) {
+            if (receiver instanceof EnergyConsumer consumer) {
+                if (energyInput == null) energyInput = consumer.createEnergyInput(world, data);
+                return energyInput.applyAsInt(offered);
+            }
+            if (storage == null) return 0;
+            int amount = Math.min(offered, storage.energyCapacity() - energy);
+            if (amount > 0) setEnergy(energy + amount);
+            return amount;
         }
 
         private void setEnergy(int value) {

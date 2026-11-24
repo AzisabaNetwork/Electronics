@@ -1,5 +1,6 @@
 package net.azisaba.electronics.world.item;
 
+import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.azisaba.electronics.world.block.ElectronicsBlock;
 import org.bukkit.inventory.ItemStack;
@@ -27,10 +28,30 @@ public class BlockItem extends ElectronicsItem {
         return block.getName() + "_item";
     }
 
+    @SuppressWarnings("UnstableApiUsage")
     @Override
     public @NotNull ItemStack defaultItemStack() {
-        ItemStack stack = super.defaultItemStack().withType(block.getItemMaterial());
+        ItemStack defaultItemStack = block.defaultItemStack();
+        ItemStack stack = super.defaultItemStack().withType(defaultItemStack.getType());
         stack.setData(DataComponentTypes.ITEM_NAME, block.getDisplayName());
+        stack.resetData(DataComponentTypes.CUSTOM_MODEL_DATA);
+        for (DataComponentType dataType : defaultItemStack.getDataTypes()) {
+            if (!defaultItemStack.isDataOverridden(dataType)) continue;
+            if (dataType instanceof DataComponentType.Valued<?> valuedDataType) {
+                setValuedData(stack, valuedDataType, defaultItemStack.getData(valuedDataType));
+            } else if (dataType instanceof DataComponentType.NonValued nonValued) {
+                if (defaultItemStack.hasData(nonValued)) {
+                    stack.setData(nonValued);
+                } else {
+                    stack.unsetData(nonValued);
+                }
+            }
+        }
         return stack;
+    }
+
+    @SuppressWarnings({"unchecked", "UnstableApiUsage"})
+    private <T> void setValuedData(@NotNull ItemStack stack, @NotNull DataComponentType.Valued<T> dataType, Object value) {
+        stack.setData(dataType, (T) value);
     }
 }

@@ -147,7 +147,7 @@ public abstract class ElectronicsBlock implements Named {
     public void writeRecoveryData(@NotNull ItemStack itemStack, @NotNull BaseElectronicsBlockData<?> blockData) {
     }
 
-    public abstract @NotNull Material getItemMaterial();
+    public abstract @NotNull ItemStack defaultItemStack();
 
     public @NotNull Component getDisplayName() {
         return Component.text(getCapitalizedName());
