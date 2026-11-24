@@ -1,6 +1,7 @@
 package net.azisaba.electronics.world.block;
 
 import io.papermc.paper.datacomponent.item.CustomModelData;
+import net.azisaba.electronics.Identifiers;
 import net.azisaba.electronics.util.ItemStackUtils;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.InteractResult;
@@ -10,13 +11,21 @@ import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.ElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.key.BlockFaceKey;
 import net.azisaba.electronics.world.block.state.key.IntegerKey;
+import net.azisaba.electronics.world.item.ElectronicsItem;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.BlockFace;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
 
 @SuppressWarnings("UnstableApiUsage")
 public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStorage {
+    private static final NamespacedKey ITEM_STORED_ENERGY = new NamespacedKey("electronics", "stored_energy");
     private static final EnergyCubeBlockDisplay BLOCK_DISPLAY =
             new EnergyCubeBlockDisplay(
                     ItemStackUtils.builder(Material.WAXED_COPPER_BLOCK)
@@ -44,6 +53,26 @@ public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStor
     @Override
     public IntegerKey energyKey() {
         return STORED_ENERGY;
+    }
+
+    @Override
+    public void writeRecoveryData(@NotNull ItemStack itemStack, @NotNull BaseElectronicsBlockData<?> blockData) {
+        int energy = Math.clamp(blockData.getDataOrDefault(STORED_ENERGY, 0), 0, MAX_STORED_ENERGY);
+        if (energy > 0) {
+            itemStack.editPersistentDataContainer(tags -> tags.set(ITEM_STORED_ENERGY, PersistentDataType.INTEGER, energy));
+        }
+        itemStack.lore(List.of(Component.text("Stored energy: %d / %d %s".formatted(energy, MAX_STORED_ENERGY, Identifiers.ENERGY_UNIT))));
+    }
+
+    @Override
+    public @NotNull BaseElectronicsBlockData<?> createBlockData(@NotNull Location location, @NotNull ElectronicsItem item,
+                                                                @NotNull ItemStack itemStack) {
+        BaseElectronicsBlockData<?> data = super.createBlockData(location, item, itemStack);
+        int energy = itemStack.getPersistentDataContainer().getOrDefault(ITEM_STORED_ENERGY, PersistentDataType.INTEGER, 0);
+        if (energy > 0) {
+            data.setData(STORED_ENERGY, Math.min(energy, MAX_STORED_ENERGY));
+        }
+        return data;
     }
 
     @Override

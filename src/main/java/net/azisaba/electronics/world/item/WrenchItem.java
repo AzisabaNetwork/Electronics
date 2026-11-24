@@ -31,7 +31,9 @@ public class WrenchItem extends ElectronicsItem {
             return InteractResult.PASS;
         }
         if (Registries.ITEM.get(BlockItem.nameFor(block)) instanceof BlockItem blockItem) {
-            data.location().getWorld().dropItemNaturally(data.location().clone().add(0.5, 0.5, 0.5), blockItem.defaultItemStack());
+            ItemStack recovered = blockItem.defaultItemStack();
+            block.writeRecoveryData(recovered, data.data());
+            data.location().getWorld().dropItemNaturally(data.location().toCenterLocation(), recovered);
         }
         if (decrementDamage(itemStack, 1)) {
             data.player().playSound(data.player().getLocation(), Sound.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 1.0f, 1.0f);

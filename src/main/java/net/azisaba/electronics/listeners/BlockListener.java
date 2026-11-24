@@ -9,6 +9,7 @@ import net.azisaba.electronics.world.item.ElectronicsItem;
 import net.azisaba.electronics.world.item.ElectronicsItems;
 import org.bukkit.Location;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -30,8 +31,9 @@ public class BlockListener implements Listener {
         blockData.getBlock().destroy(plugin, e, blockData);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent e) {
+        if (!e.canBuild()) return;
         ItemStack itemStack = e.getItemInHand();
         ElectronicsItem item = ElectronicsItems.resolveItem(itemStack);
         if (!(item instanceof BlockItem blockItem)) return;

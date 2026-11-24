@@ -144,6 +144,9 @@ public abstract class ElectronicsBlock implements Named {
 
     public abstract @NotNull BlockDisplay getBlockDisplay();
 
+    public void writeRecoveryData(@NotNull ItemStack itemStack, @NotNull BaseElectronicsBlockData<?> blockData) {
+    }
+
     public abstract @NotNull Material getItemMaterial();
 
     public @NotNull Component getDisplayName() {
