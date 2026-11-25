@@ -212,7 +212,7 @@ public final class GeneratorMenu implements Listener {
             ItemStack status = view.getItem(STATUS_SLOT);
             if (status == null || !status.hasItemMeta() || !label.equals(status.getItemMeta().displayName())) {
                 status = ItemStack.of(Material.REDSTONE);
-                status.editMeta(meta -> meta.displayName(label));
+                status.editMeta(meta -> meta.itemName(label));
                 view.setItem(STATUS_SLOT, status);
             }
         }
