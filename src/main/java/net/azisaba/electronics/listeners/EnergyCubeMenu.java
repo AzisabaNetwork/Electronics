@@ -5,10 +5,8 @@ import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.BasicEnergyCubeBlock;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -28,14 +26,13 @@ import java.util.Locale;
 import java.util.Set;
 
 public final class EnergyCubeMenu implements Listener {
-    private static final int BAR_SIZE = 9;
-    private static final int STATUS_SLOT = 4;
+    private static final int CHARGING_SLOT = 4;
+    private static final int GAUGE_TOOLTIP_SLOT = 7;
     private static final double MAX_DISTANCE_SQUARED = 64;
     private final Set<Session> sessions = new HashSet<>();
 
     public void open(BlockInteractData interaction) {
         Session session = new Session(interaction);
-        session.render();
         interaction.player().openInventory(session.inventory);
         if (session.isOpen()) {
             sessions.add(session);
@@ -46,6 +43,7 @@ public final class EnergyCubeMenu implements Listener {
         for (Session session : List.copyOf(sessions)) {
             if (!session.isOpen()) {
                 sessions.remove(session);
+                session.returnChargingItem();
             } else if (session.isInRange()) {
                 session.render();
             } else {
@@ -59,6 +57,7 @@ public final class EnergyCubeMenu implements Listener {
             if (session.isOpen()) {
                 session.interaction.player().closeInventory();
             }
+            session.returnChargingItem();
         }
         sessions.clear();
     }
@@ -67,16 +66,29 @@ public final class EnergyCubeMenu implements Listener {
     public void onClose(InventoryCloseEvent event) {
         if (event.getView().getTopInventory().getHolder(false) instanceof Session session) {
             sessions.remove(session);
+            session.returnChargingItem();
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
         Inventory top = event.getView().getTopInventory();
         int slot = event.getRawSlot();
-        if (top.getHolder(false) instanceof Session
-                && ((slot >= 0 && slot < top.getSize()) || event.isShiftClick() || event.getClick() == ClickType.DOUBLE_CLICK)) {
+        if (!(top.getHolder(false) instanceof Session)) return;
+
+        if (event.getClick() == ClickType.DOUBLE_CLICK || (slot >= 0 && slot < top.getSize() && slot != CHARGING_SLOT)) {
             event.setCancelled(true);
+        } else if (slot >= top.getSize() && event.isShiftClick()) {
+            event.setCancelled(true);
+            ItemStack source = event.getCurrentItem();
+            ItemStack charging = top.getItem(CHARGING_SLOT);
+            if (source == null || source.isEmpty() || (charging != null && !charging.isSimilar(source))) return;
+
+            int existing = charging == null ? 0 : charging.getAmount();
+            int moved = Math.min(source.getAmount(), Math.min(source.getMaxStackSize(), top.getMaxStackSize()) - existing);
+            if (moved <= 0) return;
+            top.setItem(CHARGING_SLOT, source.asQuantity(existing + moved));
+            event.setCurrentItem(moved == source.getAmount() ? null : source.asQuantity(source.getAmount() - moved));
         }
     }
 
@@ -84,7 +96,7 @@ public final class EnergyCubeMenu implements Listener {
     public void onDrag(InventoryDragEvent event) {
         Inventory top = event.getView().getTopInventory();
         if (top.getHolder(false) instanceof Session
-                && event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize())) {
+                && event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize() && slot != CHARGING_SLOT)) {
             event.setCancelled(true);
         }
     }
@@ -93,12 +105,16 @@ public final class EnergyCubeMenu implements Listener {
         private final BlockInteractData interaction;
         private final Location center;
         private final Inventory inventory;
-        private int displayedEnergy = -1;
+        private int displayedEnergy;
+        private int displayedFill;
 
         private Session(BlockInteractData interaction) {
             this.interaction = interaction;
             this.center = interaction.location().toCenterLocation();
-            this.inventory = Bukkit.createInventory(this, BAR_SIZE * 2, interaction.data().getBlock().getDisplayName());
+            int energy = storedEnergy();
+            this.displayedFill = MenuTextures.Gauge.ENERGY_CUBE.fill(energy, BasicEnergyCubeBlock.MAX_STORED_ENERGY);
+            this.inventory = Bukkit.createInventory(this, 18, MenuTextures.Gauge.ENERGY_CUBE.title(displayedFill));
+            updateTooltip(energy);
         }
 
         @Override
@@ -122,32 +138,39 @@ public final class EnergyCubeMenu implements Listener {
             return region != null && region.getBlockData(center) == interaction.data();
         }
 
-        private void render() {
-            int capacity = BasicEnergyCubeBlock.MAX_STORED_ENERGY;
-            int energy = Math.clamp(interaction.data().getDataOrDefault(BasicEnergyCubeBlock.STORED_ENERGY, 0), 0, capacity);
-            if (energy == displayedEnergy) return;
+        private int storedEnergy() {
+            return Math.clamp(interaction.data().getDataOrDefault(BasicEnergyCubeBlock.STORED_ENERGY, 0),
+                    0, BasicEnergyCubeBlock.MAX_STORED_ENERGY);
+        }
 
-            Component amount = Component.text(String.format(Locale.ROOT, "%,d / %,d %s", energy, capacity, Identifiers.ENERGY_UNIT));
-            Component charge = Component.text("蓄電量 ").append(amount).decoration(TextDecoration.ITALIC, false);
-            inventory.setItem(STATUS_SLOT, icon(Material.REDSTONE, charge));
-
-            for (int segment = 0; segment < BAR_SIZE; segment++) {
-                int fill = energy * BAR_SIZE - segment * capacity;
-                Material color = Material.GRAY_STAINED_GLASS_PANE;
-                if (fill >= capacity) {
-                    color = Material.LIME_STAINED_GLASS_PANE;
-                } else if (fill > 0) {
-                    color = Material.YELLOW_STAINED_GLASS_PANE;
-                }
-                inventory.setItem(BAR_SIZE + segment, icon(color, charge));
-            }
+        private void updateTooltip(int energy) {
+            Component label = Component.text(String.format(Locale.ROOT, "蓄電量 %,d / %,d %s",
+                    energy, BasicEnergyCubeBlock.MAX_STORED_ENERGY, Identifiers.ENERGY_UNIT));
+            inventory.setItem(GAUGE_TOOLTIP_SLOT, MenuTextures.transparentTooltip(label));
             displayedEnergy = energy;
         }
 
-        private static ItemStack icon(Material material, Component label) {
-            ItemStack item = ItemStack.of(material);
-            item.editMeta(meta -> meta.displayName(label));
-            return item;
+        private void render() {
+            int energy = storedEnergy();
+            if (energy == displayedEnergy) return;
+
+            updateTooltip(energy);
+            int fill = MenuTextures.Gauge.ENERGY_CUBE.fill(energy, BasicEnergyCubeBlock.MAX_STORED_ENERGY);
+            if (fill != displayedFill) {
+                MenuTextures.updateTitle(interaction.player(), MenuTextures.Gauge.ENERGY_CUBE.title(fill));
+                displayedFill = fill;
+            }
+        }
+
+        private void returnChargingItem() {
+            ItemStack item = inventory.getItem(CHARGING_SLOT);
+            if (item == null || item.isEmpty()) return;
+
+            Player player = interaction.player();
+            inventory.clear(CHARGING_SLOT);
+            for (ItemStack remaining : player.getInventory().addItem(item).values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), remaining);
+            }
         }
     }
 }

@@ -9,7 +9,6 @@ import net.azisaba.electronics.world.block.GeneratorBlock;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -42,11 +41,14 @@ public final class GeneratorMenu implements Listener {
     }
 
     public void open(BlockInteractData interaction) {
+        var blockData = interaction.data();
+        int fill = MenuTextures.Gauge.GENERATOR.fill(
+                blockData.getDataOrDefault(GeneratorBlock.STORED_ENERGY, 0), GeneratorBlock.MAX_STORED_ENERGY);
         FurnaceView view = MenuType.FURNACE.builder()
-                .title(interaction.data().getBlock().getDisplayName())
+                .title(MenuTextures.Gauge.GENERATOR.title(fill))
                 .checkReachable(false)
                 .build(interaction.player());
-        Session session = new Session(view, interaction.location().toCenterLocation(), interaction.data());
+        Session session = new Session(view, interaction.location().toCenterLocation(), blockData, fill);
         session.render();
         sessions.put(view, session);
         view.open();
@@ -194,13 +196,36 @@ public final class GeneratorMenu implements Listener {
         return count <= 0 ? null : stack.asQuantity(count);
     }
 
-    private record Session(FurnaceView view, Location center, BaseElectronicsBlockData<?> blockData) {
+    private static final class Session {
+        private final FurnaceView view;
+        private final Location center;
+        private final BaseElectronicsBlockData<?> blockData;
+        private int displayedFill;
+
+        Session(FurnaceView view, Location center, BaseElectronicsBlockData<?> blockData, int displayedFill) {
+            this.view = view;
+            this.center = center;
+            this.blockData = blockData;
+            this.displayedFill = displayedFill;
+        }
+
+        FurnaceView view() {
+            return view;
+        }
+
+        Location center() {
+            return center;
+        }
+
+        BaseElectronicsBlockData<?> blockData() {
+            return blockData;
+        }
+
         void render() {
             int duration = Math.clamp(blockData.getDataOrDefault(GeneratorBlock.TOTAL_BURN_TIME, 1), 1, Short.MAX_VALUE);
             int remaining = Math.clamp(blockData.getDataOrDefault(GeneratorBlock.BURN_TIME, 0), 0, duration);
             int energy = Math.clamp(blockData.getDataOrDefault(GeneratorBlock.STORED_ENERGY, 0), 0, GeneratorBlock.MAX_STORED_ENERGY);
             view.setBurnTime(remaining, duration);
-            view.setCookTime(energy, GeneratorBlock.MAX_STORED_ENERGY);
 
             ItemStack fuel = blockData.getData(GeneratorBlock.FUEL);
             ItemStack shownFuel = view.getItem(FUEL_SLOT);
@@ -210,10 +235,14 @@ public final class GeneratorMenu implements Listener {
 
             Component label = Component.text("蓄電量 " + energy + " / " + GeneratorBlock.MAX_STORED_ENERGY + " " + Identifiers.ENERGY_UNIT);
             ItemStack status = view.getItem(STATUS_SLOT);
-            if (status == null || !status.hasItemMeta() || !label.equals(status.getItemMeta().displayName())) {
-                status = ItemStack.of(Material.REDSTONE);
-                status.editMeta(meta -> meta.itemName(label));
-                view.setItem(STATUS_SLOT, status);
+            if (status == null || !status.hasItemMeta() || !label.equals(status.getItemMeta().itemName())) {
+                view.setItem(STATUS_SLOT, MenuTextures.transparentTooltip(label));
+            }
+
+            int fill = MenuTextures.Gauge.GENERATOR.fill(energy, GeneratorBlock.MAX_STORED_ENERGY);
+            if (fill != displayedFill) {
+                MenuTextures.updateTitle((Player) view.getPlayer(), MenuTextures.Gauge.GENERATOR.title(fill));
+                displayedFill = fill;
             }
         }
     }

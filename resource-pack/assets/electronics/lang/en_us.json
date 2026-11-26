@@ -1,0 +1,6 @@
+{
+  "block.electronics.generator": "Generator",
+  "block.electronics.basic_energy_cube": "Energy Cube",
+  "block.electronics.void_liquid_pump": "Liquid Pump (Void)",
+  "item.electronics.wrench": "Wrench"
+}

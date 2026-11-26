@@ -1,0 +1,6 @@
+{
+  "block.electronics.generator": "発電機",
+  "block.electronics.basic_energy_cube": "エネルギーキューブ",
+  "block.electronics.void_liquid_pump": "液体ポンプ (虚無)",
+  "item.electronics.wrench": "レンチ"
+}

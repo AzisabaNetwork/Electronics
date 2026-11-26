@@ -1,0 +1,109 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\ue800": 1,
+        "\ue801": 2,
+        "\ue802": 4,
+        "\ue803": 8,
+        "\ue804": 16,
+        "\ue805": 32,
+        "\ue806": 64,
+        "\ue807": 128,
+        "\ue808": 256,
+        "\ue810": -1,
+        "\ue811": -2,
+        "\ue812": -4,
+        "\ue813": -8,
+        "\ue814": -16,
+        "\ue815": -32,
+        "\ue816": -64,
+        "\ue817": -128,
+        "\ue818": -256,
+        "\ue80f": 0.5,
+        "\ue81f": -0.5
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/generator.png",
+      "ascent": 13,
+      "height": 166,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/generator_energy_gauge_empty.png",
+      "ascent": -25,
+      "height": 8,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/generator_energy_gauge_fill.png",
+      "ascent": -25,
+      "height": 8,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/energy_cube.png",
+      "ascent": 13,
+      "height": 150,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/energy_cube_energy_gauge_empty.png",
+      "ascent": -6,
+      "height": 9,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/energy_cube_energy_gauge_fill.png",
+      "ascent": -8,
+      "height": 9,
+      "chars": [
+        "\ue005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/generator_energy_gauge_steps.png",
+      "ascent": -26,
+      "height": 8,
+      "chars": [
+        "\ue100\ue101\ue102\ue103\ue104\ue105\ue106\ue107\ue108\ue109",
+        "\ue10a\ue10b\ue10c\ue10d\ue10e\ue10f\ue110\ue111\ue112\ue113",
+        "\ue114\ue115\ue116\ue117\ue118\ue119\ue11a\ue11b\ue11c\ue11d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/energy_cube_energy_gauge_steps.png",
+      "ascent": -8,
+      "height": 9,
+      "chars": [
+        "\ue140\ue141\ue142\ue143\ue144\ue145\ue146\ue147",
+        "\ue148\ue149\ue14a\ue14b\ue14c\ue14d\ue14e\ue14f",
+        "\ue150\ue151\ue152\ue153\ue154\ue155\ue156\ue157",
+        "\ue158\ue159\ue15a\ue15b\ue15c\ue15d\ue15e\ue15f",
+        "\ue160\ue161\ue162\ue163\ue164\ue165\ue166\ue167",
+        "\ue168\ue169\ue16a\ue16b\ue16c\ue16d\ue16e\ue16f",
+        "\ue170\ue171\ue172\ue173\ue174\ue175\ue176\ue177"
+      ]
+    }
+  ]
+}
