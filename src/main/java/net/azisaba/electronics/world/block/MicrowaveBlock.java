@@ -1,0 +1,242 @@
+package net.azisaba.electronics.world.block;
+
+import net.azisaba.electronics.AxisX;
+import net.azisaba.electronics.util.ItemStackUtils;
+import net.azisaba.electronics.world.BlockInteractData;
+import net.azisaba.electronics.world.InteractResult;
+import net.azisaba.electronics.world.RegionFile;
+import net.azisaba.electronics.world.block.display.BlockDisplay;
+import net.azisaba.electronics.world.block.display.SimpleBlockDisplay;
+import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
+import net.azisaba.electronics.world.block.state.key.BlockFaceKey;
+import net.azisaba.electronics.world.block.state.key.IntegerKey;
+import net.azisaba.electronics.world.block.state.key.ItemStackKey;
+import net.azisaba.electronics.world.item.ElectronicsItem;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.block.BlockFace;
+import org.bukkit.inventory.FurnaceRecipe;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.SmokingRecipe;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Set;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.IntUnaryOperator;
+
+public final class MicrowaveBlock extends ElectronicsBlock implements EnergyConsumer {
+    public static final ItemStackKey INPUT = new ItemStackKey("microwave_input");
+    public static final ItemStackKey OUTPUT = new ItemStackKey("microwave_output");
+    public static final IntegerKey PROGRESS = new IntegerKey("microwave_progress");
+    public static final IntegerKey TARGET = new IntegerKey("microwave_target");
+    private static final ItemStackKey RESULT = new ItemStackKey("microwave_result");
+    private static final BlockFaceKey FRONT = new BlockFaceKey("microwave_front");
+    private static final int FOOD_COST = 600;
+    private static final int ORE_COST = 200;
+    private static final int HUM_INTERVAL_TICKS = 6;
+    private static final Set<Material> EXTRA_ORES = Set.of(Material.ANCIENT_DEBRIS,
+            Material.RAW_IRON, Material.RAW_COPPER, Material.RAW_GOLD,
+            Material.RAW_IRON_BLOCK, Material.RAW_COPPER_BLOCK, Material.RAW_GOLD_BLOCK);
+    private static final Key MODEL = Key.key("electronics", "microwave");
+    private static final BlockDisplay DISPLAY = new SimpleBlockDisplay(
+            ItemStackUtils.builder(Material.IRON_BLOCK).itemModel(MODEL).build()) {
+        @Override
+        protected float entityYaw(@NotNull BaseElectronicsBlockData<?> data) {
+            AxisX front = switch (data.getDataOrDefault(FRONT, BlockFace.SOUTH)) {
+                case WEST -> AxisX.WEST;
+                case NORTH -> AxisX.NORTH;
+                case EAST -> AxisX.EAST;
+                default -> AxisX.SOUTH;
+            };
+            // ItemDisplay turns the model's north-facing front toward south at yaw zero.
+            return (front.yaw + 90) % 360;
+        }
+    };
+
+    private final Map<BaseElectronicsBlockData<?>, Long> lastHumTick = new WeakHashMap<>();
+
+    public MicrowaveBlock(String name, BlockProperties properties) {
+        super(name, properties);
+    }
+
+    @Override
+    public @NotNull BaseElectronicsBlockData<?> createBlockData(@NotNull Location location, @NotNull ElectronicsItem item,
+                                                               @NotNull ItemStack itemStack, @NotNull BlockFace placerFacing) {
+        var data = super.createBlockData(location, item, itemStack);
+        data.setData(FRONT, placerFacing.getOppositeFace());
+        return data;
+    }
+
+    @Override
+    public int energyInputLimit() {
+        return 20;
+    }
+
+    @Override
+    public boolean canInput(BaseElectronicsBlockData<?> data, BlockFace face) {
+        return data.getDataOrDefault(TARGET, 0) > data.getDataOrDefault(PROGRESS, 0);
+    }
+
+    @Override
+    public IntUnaryOperator createEnergyInput(World world, RegionFile region, BaseElectronicsBlockData<?> data) {
+        var input = createEnergyInput(world, data);
+        return offered -> {
+            int used = input.applyAsInt(offered);
+            if (used > 0) {
+                region.markDirty();
+                playPoweredSound(world, data);
+            }
+            return used;
+        };
+    }
+
+    private void playPoweredSound(World world, BaseElectronicsBlockData<?> data) {
+        int target = data.getDataOrDefault(TARGET, 0);
+        if (data.getDataOrDefault(PROGRESS, 0) >= target) {
+            if (target == ORE_COST) {
+                Location center = blockLocation(world, data).toCenterLocation();
+                world.playSound(center, "electronics:microwave.spark", SoundCategory.BLOCKS, 0.85f, 1);
+            }
+            return;
+        }
+
+        long now = world.getGameTime();
+        Long last = lastHumTick.get(data);
+        if (last == null || now - last >= HUM_INTERVAL_TICKS) {
+            Location center = blockLocation(world, data).toCenterLocation();
+            world.playSound(center, "electronics:microwave.running", SoundCategory.BLOCKS, 0.55f, 1);
+            lastHumTick.put(data, now);
+        }
+    }
+
+    private static Location blockLocation(World world, BaseElectronicsBlockData<?> data) {
+        var position = data.getBaseProperties();
+        return new Location(world, position.x(), position.y(), position.z());
+    }
+
+    @Override
+    public IntUnaryOperator createEnergyInput(World world, BaseElectronicsBlockData<?> data) {
+        return offered -> {
+            int progress = data.getDataOrDefault(PROGRESS, 0);
+            int used = Math.min(offered, data.getDataOrDefault(TARGET, 0) - progress);
+            if (used <= 0) return 0;
+            data.setData(PROGRESS, progress + used);
+            return used;
+        };
+    }
+
+    public enum StartResult { STARTED, BUSY, UNSUPPORTED, OUTPUT_FULL }
+
+    public static StartResult start(BaseElectronicsBlockData<?> data) {
+        if (data.getDataOrDefault(TARGET, 0) > 0) return StartResult.BUSY;
+        ItemStack input = data.getData(INPUT);
+        if (input == null || input.isEmpty()) return StartResult.UNSUPPORTED;
+
+        Material material = input.getType();
+        boolean ore = material.name().endsWith("_ORE") || EXTRA_ORES.contains(material);
+        ItemStack result = ore ? null : foodResult(input);
+        if (!ore && result == null) return StartResult.UNSUPPORTED;
+        if (result != null && !fits(data.getData(OUTPUT), result)) return StartResult.OUTPUT_FULL;
+
+        if (result != null) data.setData(RESULT, result);
+        data.setData(PROGRESS, 0);
+        data.setData(TARGET, ore ? ORE_COST : FOOD_COST);
+        return StartResult.STARTED;
+    }
+
+    private static ItemStack foodResult(ItemStack input) {
+        if (!input.getType().isEdible()) return null;
+        ItemStack furnaceResult = null;
+        var recipes = Bukkit.recipeIterator();
+        while (recipes.hasNext()) {
+            var recipe = recipes.next();
+            if (recipe instanceof SmokingRecipe smoking
+                    && smoking.getKey().getNamespace().equals("minecraft")
+                    && smoking.getResult().getType().isEdible() && smoking.getInputChoice().test(input)) {
+                return smoking.getResult();
+            }
+            if (furnaceResult == null && recipe instanceof FurnaceRecipe furnace
+                    && furnace.getKey().getNamespace().equals("minecraft")
+                    && furnace.getResult().getType().isEdible() && furnace.getInputChoice().test(input)) {
+                furnaceResult = furnace.getResult();
+            }
+        }
+        return furnaceResult;
+    }
+
+    private static boolean fits(ItemStack output, ItemStack result) {
+        return (output == null || output.isSimilar(result))
+                && result.getAmount() + (output == null ? 0 : output.getAmount()) <= result.getMaxStackSize();
+    }
+
+    @Override
+    public void tick(@NotNull RegionFile region, @NotNull World world, @NotNull BaseElectronicsBlockData<?> data) {
+        int target = data.getDataOrDefault(TARGET, 0);
+        if (target == 0 || data.getDataOrDefault(PROGRESS, 0) < target) return;
+
+        ItemStack input = data.getData(INPUT);
+        ItemStack result = data.getData(RESULT);
+        ItemStack output = data.getData(OUTPUT);
+        if (input != null && result != null && !fits(output, result)) return;
+
+        data.removeData(TARGET);
+        data.removeData(PROGRESS);
+        data.removeData(RESULT);
+        lastHumTick.remove(data);
+        region.markDirty();
+        if (input == null || input.isEmpty()) return;
+        if (input.getAmount() == 1) {
+            data.removeData(INPUT);
+        } else {
+            data.setData(INPUT, input.asQuantity(input.getAmount() - 1));
+        }
+
+        if (target == ORE_COST) {
+            world.createExplosion(blockLocation(world, data).toCenterLocation(), 2.5f, true);
+        } else if (result != null) {
+            data.setData(OUTPUT, result.asQuantity(result.getAmount() + (output == null ? 0 : output.getAmount())));
+            Location center = blockLocation(world, data).toCenterLocation();
+            world.playSound(center, "electronics:microwave.done", SoundCategory.BLOCKS, 0.8f, 1);
+        }
+    }
+
+    @Override
+    protected @NotNull InteractResult interactWithoutItem(@NotNull BlockInteractData data) {
+        data.electronics().openMicrowaveMenu(data);
+        return InteractResult.SUCCESS;
+    }
+
+    @Override
+    public void onRemove(@NotNull Location location, @NotNull BaseElectronicsBlockData<?> data) {
+        lastHumTick.remove(data);
+        drop(location, data.removeData(INPUT));
+        drop(location, data.removeData(OUTPUT));
+    }
+
+    private static void drop(Location location, ItemStack item) {
+        if (item != null && !item.isEmpty()) {
+            location.getWorld().dropItemNaturally(location.toCenterLocation(), item);
+        }
+    }
+
+    @Override
+    public @NotNull BlockDisplay getBlockDisplay() {
+        return DISPLAY;
+    }
+
+    @Override
+    public @NotNull ItemStack defaultItemStack() {
+        return ItemStackUtils.builder(Material.IRON_BLOCK).itemModel(MODEL).build();
+    }
+
+    @Override
+    public @NotNull Component getDisplayName() {
+        return Component.translatable("block.electronics.microwave");
+    }
+}

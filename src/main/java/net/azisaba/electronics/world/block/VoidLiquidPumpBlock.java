@@ -31,7 +31,7 @@ import java.util.function.IntUnaryOperator;
 public class VoidLiquidPumpBlock extends ElectronicsBlock implements EnergyConsumer {
     private static final BlockDisplay BLOCK_DISPLAY =
             BlockDisplay.simple(
-                    ItemStackUtils.builder(Material.DRIED_KELP_BLOCK)
+                    ItemStackUtils.builder(Material.IRON_BLOCK)
                             .itemModel(Key.key("electronics", "void_liquid_pump"))
                             .build());
 
@@ -169,7 +169,7 @@ public class VoidLiquidPumpBlock extends ElectronicsBlock implements EnergyConsu
 
     @Override
     public @NotNull ItemStack defaultItemStack() {
-        return ItemStackUtils.builder(Material.DRIED_KELP_BLOCK)
+        return ItemStackUtils.builder(Material.IRON_BLOCK)
                 .itemModel(Key.key("electronics", "void_liquid_pump"))
                 .build();
     }

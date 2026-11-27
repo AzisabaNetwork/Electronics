@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "electronics:block/microwave_front",
+    "side": "electronics:block/microwave_case",
+    "top": "electronics:block/microwave_case",
+    "particle": "electronics:block/microwave_case"
+  }
+}

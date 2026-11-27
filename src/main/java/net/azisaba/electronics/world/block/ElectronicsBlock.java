@@ -12,17 +12,17 @@ import net.azisaba.electronics.world.block.state.ElectronicsBlockData;
 import net.azisaba.electronics.world.item.ElectronicsItem;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
-import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public abstract class ElectronicsBlock implements Named {
     private final String name;
@@ -66,23 +66,11 @@ public abstract class ElectronicsBlock implements Named {
         }
     }
 
-    public final void destroy(@NotNull Electronics electronics, @NotNull Player player, @NotNull Location location, @NotNull BaseElectronicsBlockData<?> blockData, @NotNull Runnable setCancelled) {
-        BlockInteractData interactData = new BlockInteractData(electronics, blockData, location, player, null, null, true);
-        onDestroy(electronics, interactData);
-        if (interactData.isCancelled()) {
-            setCancelled.run();
-            return;
-        }
-        getBlockDisplay().destroy(location);
-        electronics.getRegion(location).removeBlockData(location);
-    }
-
-    public final void destroy(@NotNull Electronics electronics, @NotNull BlockBreakEvent e, @NotNull BaseElectronicsBlockData<?> blockData) {
-        Location location = e.getBlock().getLocation();
-        BlockInteractData interactData = new BlockInteractData(electronics, blockData, location, e.getPlayer(), null, null, true);
-        onDestroy(electronics, interactData);
-        if (interactData.isCancelled()) {
-            e.setCancelled(true);
+    public final void destroy(@NotNull Electronics electronics, @Nullable Player player, @NotNull Location location, @NotNull BaseElectronicsBlockData<?> blockData, @NotNull Runnable doCancel) {
+        AtomicBoolean cancel = new AtomicBoolean(false);
+        onDestroy(electronics, blockData, location, player, cancel);
+        if (cancel.get()) {
+            doCancel.run();
             return;
         }
         getBlockDisplay().destroy(location);
@@ -121,9 +109,17 @@ public abstract class ElectronicsBlock implements Named {
     /**
      * Called when the block is about to be destroyed. This event is cancellable via {@link BlockInteractData#setCancelled(boolean)}
      * @param electronics the electronics
-     * @param data the block interact data
+     * @param blockData block data
+     * @param location the original location of the block
+     * @param player the player who is destroying the block (null if the block is destroyed by other means)
+     * @param cancel the cancellation flag
      */
-    protected void onDestroy(@NotNull Electronics electronics, @NotNull BlockInteractData data) {
+    protected void onDestroy(
+            @NotNull Electronics electronics,
+            @NotNull BaseElectronicsBlockData<?> blockData,
+            @NotNull Location location,
+            @Nullable Player player,
+            @NotNull AtomicBoolean cancel) {
     }
 
     protected @NotNull InteractResult interactWithoutItem(@NotNull BlockInteractData data) {
@@ -140,6 +136,11 @@ public abstract class ElectronicsBlock implements Named {
 
     public @NotNull BaseElectronicsBlockData<?> createBlockData(@NotNull Location location, @NotNull ElectronicsItem item, @NotNull ItemStack itemStack) {
         return new ElectronicsBlockData(createBaseProperties(location));
+    }
+
+    public @NotNull BaseElectronicsBlockData<?> createBlockData(@NotNull Location location, @NotNull ElectronicsItem item,
+                                                               @NotNull ItemStack itemStack, @NotNull BlockFace placerFacing) {
+        return createBlockData(location, item, itemStack);
     }
 
     public abstract @NotNull BlockDisplay getBlockDisplay();

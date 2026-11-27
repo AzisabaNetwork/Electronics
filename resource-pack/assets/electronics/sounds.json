@@ -1,0 +1,10 @@
+{
+  "microwave.start": { "sounds": ["electronics:microwave/start"] },
+  "microwave.running": {
+    "sounds": [
+      { "name": "electronics:microwave/running", "attenuation_distance": 8 }
+    ]
+  },
+  "microwave.done": { "sounds": ["electronics:microwave/done"] },
+  "microwave.spark": { "sounds": ["electronics:microwave/spark"] }
+}

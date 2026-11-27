@@ -5,6 +5,7 @@ import net.azisaba.electronics.listeners.BlockListener;
 import net.azisaba.electronics.listeners.ChunkListener;
 import net.azisaba.electronics.listeners.EnergyCubeMenu;
 import net.azisaba.electronics.listeners.GeneratorMenu;
+import net.azisaba.electronics.listeners.MicrowaveMenu;
 import net.azisaba.electronics.listeners.PlayerListener;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.EnergyTransfer;
@@ -31,6 +32,13 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     private final ReentrantReadWriteLock loadedRegionsLock = new ReentrantReadWriteLock();
     private final GeneratorMenu generatorMenu = new GeneratorMenu(this);
     private final EnergyCubeMenu energyCubeMenu = new EnergyCubeMenu();
+    private final MicrowaveMenu microwaveMenu = new MicrowaveMenu();
+    private final ElectronicsRecipes recipes = new ElectronicsRecipes(this);
+
+    @Override
+    public void openMicrowaveMenu(@NotNull BlockInteractData interaction) {
+        microwaveMenu.open(interaction);
+    }
 
     @Override
     public void openGeneratorMenu(@NotNull BlockInteractData interaction) {
@@ -45,6 +53,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     @Override
     public void onEnable() {
         Registries.bootstrap();
+        recipes.register();
         Objects.requireNonNull(getCommand("electronics")).setExecutor(new CommandManager(this));
         registerListeners();
         registerScheduler();
@@ -57,8 +66,10 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
 
     @Override
     public void onDisable() {
+        recipes.unregister();
         generatorMenu.closeAll();
         energyCubeMenu.closeAll();
+        microwaveMenu.closeAll();
         loadedRegionsLock.writeLock().lock();
         try {
             loadedRegions.forEach(regionFile -> {
@@ -80,6 +91,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(generatorMenu, this);
         getServer().getPluginManager().registerEvents(energyCubeMenu, this);
+        getServer().getPluginManager().registerEvents(microwaveMenu, this);
     }
 
     private void registerScheduler() {
@@ -104,6 +116,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
             energyTransfer.transfer();
             generatorMenu.refresh();
             energyCubeMenu.refresh();
+            microwaveMenu.refresh();
         }, 1, 1);
     }
 
@@ -118,13 +131,13 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
 
     @Override
     public @NotNull RegionFile getRegion(@NotNull Location location) {
+        RegionFile loaded = getRegionIfLoaded(location);
+        if (loaded != null) {
+            return loaded;
+        }
+
         loadedRegionsLock.writeLock().lock();
         try {
-            RegionFile loaded = getRegionIfLoaded(location);
-            if (loaded != null) {
-                return loaded;
-            }
-
             String worldName = location.getWorld().getName();
             int regionX = RegionFile.getRegionPos(location.getBlockX());
             int regionZ = RegionFile.getRegionPos(location.getBlockZ());

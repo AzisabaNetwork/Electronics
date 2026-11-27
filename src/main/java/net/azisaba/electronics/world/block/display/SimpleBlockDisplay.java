@@ -27,7 +27,7 @@ public class SimpleBlockDisplay implements BlockDisplay {
     @Override
     public @Nullable BlockDataBaseProperties destroy(@NotNull Location location) {
         if (location.getBlock().getType() != Material.GLASS) return null;
-        location.getBlock().setType(Material.AIR, false);
+        location.getBlock().setType(Material.AIR, true);
         World world = Objects.requireNonNull(location.getWorld(), "provided location has no world");
         BlockDataBaseProperties baseProperties = null;
         for (ItemDisplay itemDisplay : world.getNearbyEntitiesByType(ItemDisplay.class, entityLocation(location), 1.1, entity -> entity.getPersistentDataContainer().has(Identifiers.BLOCK_TYPE, PersistentDataType.BYTE_ARRAY))) {
@@ -44,9 +44,11 @@ public class SimpleBlockDisplay implements BlockDisplay {
 
     @Override
     public void spawnBlock(@NotNull Location location, @NotNull BaseElectronicsBlockData<?> data) {
-        location.getBlock().setType(Material.GLASS, false);
+        location.getBlock().setType(Material.GLASS, true);
         World world = Objects.requireNonNull(location.getWorld(), "provided location has no world");
-        world.spawn(entityLocation(location), ItemDisplay.class, entity -> {
+        Location displayLocation = entityLocation(location);
+        displayLocation.setYaw(entityYaw(data));
+        world.spawn(displayLocation, ItemDisplay.class, entity -> {
             entity.getPersistentDataContainer().set(Identifiers.BLOCK_TYPE, PersistentDataType.BYTE_ARRAY, data.getBaseProperties().serializeAsBytes());
             entity.setItemStack(item);
             entity.setTransformation(
@@ -59,6 +61,10 @@ public class SimpleBlockDisplay implements BlockDisplay {
             );
             entity.setInvulnerable(true);
         });
+    }
+
+    protected float entityYaw(@NotNull BaseElectronicsBlockData<?> data) {
+        return 0;
     }
 
     public @NotNull Location entityLocation(@NotNull Location location) {

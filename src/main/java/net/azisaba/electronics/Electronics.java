@@ -10,6 +10,8 @@ import org.jetbrains.annotations.Nullable;
 public interface Electronics {
     void openGeneratorMenu(@NotNull BlockInteractData interaction);
 
+    void openMicrowaveMenu(@NotNull BlockInteractData interaction);
+
     void openEnergyCubeMenu(@NotNull BlockInteractData interaction);
 
     @NotNull

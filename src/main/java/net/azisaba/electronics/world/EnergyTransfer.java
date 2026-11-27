@@ -160,7 +160,7 @@ public final class EnergyTransfer {
 
         private int receive(int offered) {
             if (receiver instanceof EnergyConsumer consumer) {
-                if (energyInput == null) energyInput = consumer.createEnergyInput(world, data);
+                if (energyInput == null) energyInput = consumer.createEnergyInput(world, region, data);
                 return energyInput.applyAsInt(offered);
             }
             if (storage == null) return 0;

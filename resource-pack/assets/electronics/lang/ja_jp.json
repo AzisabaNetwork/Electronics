@@ -1,5 +1,10 @@
 {
   "block.electronics.generator": "発電機",
+  "block.electronics.microwave": "電子レンジ",
+  "gui.electronics.microwave.start": "加熱を開始",
+  "gui.electronics.microwave.busy": "電子レンジは加熱中です",
+  "gui.electronics.microwave.unsupported": "加熱できる食材を入れてください",
+  "gui.electronics.microwave.output_full": "出力スロットを空けてください",
   "block.electronics.basic_energy_cube": "エネルギーキューブ",
   "block.electronics.void_liquid_pump": "液体ポンプ (虚無)",
   "item.electronics.wrench": "レンチ"

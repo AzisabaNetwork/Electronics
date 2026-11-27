@@ -29,7 +29,7 @@ public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStor
     private static final NamespacedKey ITEM_STORED_ENERGY = new NamespacedKey("electronics", "stored_energy");
     private static final EnergyCubeBlockDisplay BLOCK_DISPLAY =
             new EnergyCubeBlockDisplay(
-                    ItemStackUtils.builder(Material.WAXED_COPPER_BLOCK)
+                    ItemStackUtils.builder(Material.IRON_BLOCK)
                             .itemModel(Key.key("electronics", "energy_cube"))
                             .build());
 
@@ -117,7 +117,7 @@ public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStor
 
     @Override
     public @NotNull ItemStack defaultItemStack() {
-        return ItemStackUtils.builder(Material.WAXED_COPPER_BLOCK)
+        return ItemStackUtils.builder(Material.IRON_BLOCK)
                 .itemModel(Key.key("electronics", "energy_cube"))
                 .build();
     }
