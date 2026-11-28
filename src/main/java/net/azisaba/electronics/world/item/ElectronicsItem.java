@@ -40,7 +40,8 @@ public abstract class ElectronicsItem implements Named {
      * @return true if the item is broken
      */
     protected boolean decrementDamage(@NotNull ItemStack itemStack, int delta) {
-        int maxDamage = itemStack.getDataOrDefault(DataComponentTypes.MAX_DAMAGE, 128);
+        Integer maxDamage = itemStack.getData(DataComponentTypes.MAX_DAMAGE);
+        if (maxDamage == null) return true;
         int damage = getDamage(itemStack);
         damage += delta;
         if (damage > maxDamage) {

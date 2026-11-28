@@ -1,7 +1,6 @@
 package net.azisaba.electronics.world.item;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -24,7 +23,6 @@ public final class MachineUpgradeItem extends ElectronicsItem {
     public @NotNull ItemStack defaultItemStack() {
         ItemStack item = super.defaultItemStack().withType(Material.PRISMARINE_CRYSTALS);
         item.setData(DataComponentTypes.ITEM_NAME, Component.translatable("item.electronics." + name));
-        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("electronics", name));
         return item;
     }
 }

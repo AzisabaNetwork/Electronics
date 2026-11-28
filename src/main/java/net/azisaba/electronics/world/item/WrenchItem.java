@@ -50,7 +50,6 @@ public class WrenchItem extends ElectronicsItem {
         ItemStack stack = super.defaultItemStack();
         stack.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
         stack.setData(DataComponentTypes.MAX_DAMAGE, 128);
-        stack.setData(DataComponentTypes.ITEM_MODEL, Key.key("electronics", "wrench"));
         stack.setData(DataComponentTypes.ITEM_NAME, Component.translatable("item.electronics.wrench"));
         return stack;
     }
