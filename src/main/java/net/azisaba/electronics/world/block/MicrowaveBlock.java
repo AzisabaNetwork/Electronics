@@ -26,8 +26,6 @@ import org.bukkit.inventory.SmokingRecipe;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.function.IntUnaryOperator;
 
 public final class MicrowaveBlock extends ElectronicsBlock implements EnergyConsumer {
@@ -39,7 +37,6 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
     private static final BlockFaceKey FRONT = new BlockFaceKey("microwave_front");
     private static final int FOOD_COST = 600;
     private static final int ORE_COST = 200;
-    private static final int HUM_INTERVAL_TICKS = 6;
     private static final Set<Material> EXTRA_ORES = Set.of(Material.ANCIENT_DEBRIS,
             Material.RAW_IRON, Material.RAW_COPPER, Material.RAW_GOLD,
             Material.RAW_IRON_BLOCK, Material.RAW_COPPER_BLOCK, Material.RAW_GOLD_BLOCK);
@@ -59,7 +56,6 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
         }
     };
 
-    private final Map<BaseElectronicsBlockData<?>, Long> lastHumTick = new WeakHashMap<>();
 
     public MicrowaveBlock(String name, BlockProperties properties) {
         super(name, properties);
@@ -123,13 +119,27 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
             return;
         }
 
-        long now = world.getGameTime();
-        Long last = lastHumTick.get(data);
-        if (last == null || now - last >= HUM_INTERVAL_TICKS) {
-            Location center = blockLocation(world, data).toCenterLocation();
-            world.playSound(center, "electronics:microwave.running", SoundCategory.BLOCKS, 0.55f, 1);
-            lastHumTick.put(data, now);
+        MachineRunningSound.play(world, data);
+    }
+
+    public static void changeInput(BaseElectronicsBlockData<?> data, ItemStack input) {
+        ItemStack previous = data.getData(INPUT);
+        if (input == null || input.isEmpty()) {
+            data.removeData(INPUT);
+        } else {
+            data.setData(INPUT, input);
         }
+        if (previous == null || input == null || input.isEmpty() || !previous.isSimilar(input)) {
+            clearCycle(data);
+        }
+    }
+
+    private static void clearCycle(BaseElectronicsBlockData<?> data) {
+        data.removeData(TARGET);
+        data.removeData(MachineUpgrades.CYCLE_OVERCLOCKERS);
+        data.removeData(PROGRESS);
+        data.removeData(RESULT);
+        MachineRunningSound.reset(data);
     }
 
     private static Location blockLocation(World world, BaseElectronicsBlockData<?> data) {
@@ -219,11 +229,7 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
         if (input != null && result != null && !fits(output, result)) return;
 
         boolean ore = isOreCycle(data, target);
-        data.removeData(TARGET);
-        data.removeData(MachineUpgrades.CYCLE_OVERCLOCKERS);
-        data.removeData(PROGRESS);
-        data.removeData(RESULT);
-        lastHumTick.remove(data);
+        clearCycle(data);
         region.markDirty();
         if (input == null || input.isEmpty()) return;
         if (input.getAmount() == 1) {
@@ -250,7 +256,7 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
     @Override
     public void onRemove(@NotNull Location location, @NotNull BaseElectronicsBlockData<?> data) {
         MachineUpgrades.drop(location, data);
-        lastHumTick.remove(data);
+        MachineRunningSound.reset(data);
         drop(location, data.removeData(INPUT));
         drop(location, data.removeData(OUTPUT));
     }

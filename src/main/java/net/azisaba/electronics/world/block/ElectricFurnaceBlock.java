@@ -1,9 +1,12 @@
 package net.azisaba.electronics.world.block;
 
+import net.azisaba.electronics.world.RegionFile;
+import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.key.IntegerKey;
 import net.azisaba.electronics.world.block.state.key.ItemStackKey;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.inventory.FurnaceRecipe;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.RecipeChoice;
@@ -12,6 +15,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 
 public final class ElectricFurnaceBlock extends PoweredProcessingBlock {
     private record SmeltingInput(RecipeChoice choice, ItemStack result) {}
@@ -23,6 +27,16 @@ public final class ElectricFurnaceBlock extends PoweredProcessingBlock {
     public ElectricFurnaceBlock(String name, BlockProperties properties) {
         super(name, properties, new ItemStackKey("electric_furnace_input"),
                 new ItemStackKey("electric_furnace_output"), new IntegerKey("electric_furnace_progress"), 1200);
+    }
+
+    @Override
+    public IntUnaryOperator createEnergyInput(World world, RegionFile region, BaseElectronicsBlockData<?> data) {
+        var input = super.createEnergyInput(world, region, data);
+        return offered -> {
+            int used = input.applyAsInt(offered);
+            if (used > 0) MachineRunningSound.play(world, data);
+            return used;
+        };
     }
 
     @Override

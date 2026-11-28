@@ -127,6 +127,9 @@ public abstract class ElectronicsBlock implements Named {
     }
 
     protected @NotNull InteractResult interactWithItem(@NotNull BlockInteractData data, @NotNull ItemStack item) {
+        if (data.player().isSneaking()) {
+            return InteractResult.PASS;
+        }
         return interactWithoutItem(data);
     }
 

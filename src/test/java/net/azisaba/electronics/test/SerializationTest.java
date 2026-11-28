@@ -185,6 +185,26 @@ public class SerializationTest {
     }
 
     @Test
+    public void testMicrowaveCanTakeItemsWhileHeating() {
+        var data = new ElectronicsBlockData(new BlockDataBaseProperties("microwave", 0, 64, 0));
+        var ore = ItemStack.of(Material.RAW_IRON, 2);
+        MicrowaveBlock.changeInput(data, ore);
+        Assertions.assertEquals(MicrowaveBlock.StartResult.STARTED, MicrowaveBlock.start(data));
+        var power = ElectronicsBlocks.MICROWAVE.createEnergyInput(null, data);
+        Assertions.assertEquals(20, power.applyAsInt(20));
+
+        MicrowaveBlock.changeInput(data, ore.asOne());
+        Assertions.assertEquals(20, data.getData(MicrowaveBlock.PROGRESS));
+        Assertions.assertEquals(200, data.getData(MicrowaveBlock.TARGET));
+
+        MicrowaveBlock.changeInput(data, null);
+        Assertions.assertNull(data.getData(MicrowaveBlock.INPUT));
+        Assertions.assertNull(data.getData(MicrowaveBlock.TARGET));
+        Assertions.assertNull(data.getData(MicrowaveBlock.PROGRESS));
+        Assertions.assertEquals(0, power.applyAsInt(20));
+    }
+
+    @Test
     public void testTagSerialization() {
         CompoundTag tag = new CompoundTag();
         tag.put("test1", StringTag.of("First Hello world!"));

@@ -126,7 +126,7 @@ public final class ProcessingMenu implements Listener {
                     case STARTED -> throw new IllegalStateException();
                 }));
             }
-        } else if (slot == OUTPUT_SLOT || (slot == INPUT_SLOT && !session.heating())) {
+        } else if (slot == OUTPUT_SLOT || slot == INPUT_SLOT) {
             ItemStackKey key = slot == OUTPUT_SLOT ? session.outputKey : session.inputKey;
             if (changeSlot(session, event, key)) region.markDirty();
         } else if (slot >= top.getSize() && event.isShiftClick() && !session.heating()) {
@@ -250,7 +250,7 @@ public final class ProcessingMenu implements Listener {
             if (taken <= 0) return false;
             event.getView().setCursor(cursor.asQuantity(cursor.getAmount() + taken));
             saveStack(session, key, quantity(stack, stack.getAmount() - taken));
-        } else if (!session.accepts(cursor)) {
+        } else if (session.heating() || !session.accepts(cursor)) {
             return false;
         } else if (click == ClickType.LEFT && stack != null && !stack.isSimilar(cursor)
                 && cursor.getAmount() <= cursor.getMaxStackSize()) {
@@ -269,6 +269,8 @@ public final class ProcessingMenu implements Listener {
     private static void saveStack(Session session, ItemStackKey key, ItemStack item) {
         if (session.processor != null && key == session.inputKey) {
             session.processor.changeInput(session.interaction.data(), item);
+        } else if (key == MicrowaveBlock.INPUT) {
+            MicrowaveBlock.changeInput(session.interaction.data(), item);
         } else if (item == null) {
             session.interaction.data().removeData(key);
         } else {
