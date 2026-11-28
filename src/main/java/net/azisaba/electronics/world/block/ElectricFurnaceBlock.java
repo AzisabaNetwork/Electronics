@@ -43,7 +43,7 @@ public final class ElectricFurnaceBlock extends PoweredProcessingBlock {
     protected ItemStack resultFor(ItemStack ingredient) {
         if (ingredient == null || ingredient.isEmpty()) return null;
         int tick = Bukkit.getCurrentTick();
-        if (!indexed || tick - lastIndexTick >= 20) {
+        if (!indexed || tick - lastIndexTick >= 200) {
             indexRecipes();
             indexed = true;
             lastIndexTick = tick;

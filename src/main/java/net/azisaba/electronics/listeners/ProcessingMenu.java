@@ -5,6 +5,7 @@ import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.MicrowaveBlock;
 import net.azisaba.electronics.world.block.ElectricFurnaceBlock;
 import net.azisaba.electronics.world.block.PoweredProcessingBlock;
+import net.azisaba.electronics.world.block.RedstoneInfuserBlock;
 import net.azisaba.electronics.world.block.MachineUpgrades;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.key.IntegerKey;
@@ -29,6 +30,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
@@ -36,10 +38,11 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class ProcessingMenu implements Listener {
-    private static final int INPUT_SLOT = 1;
-    private static final int OUTPUT_SLOT = 7;
+    static final int PROCESSING_SIZE = 18;
+    static final int INPUT_SLOT = 1;
+    static final int OUTPUT_SLOT = 7;
     private static final int START_SLOT = 13;
-    private static final int UPGRADES_SLOT = 9;
+    static final int UPGRADES_SLOT = 9;
     private static final int BACK_SLOT = 0;
     private static final int TITLE_UPDATE_INTERVAL = 1;
     private final Plugin plugin;
@@ -112,7 +115,7 @@ public final class ProcessingMenu implements Listener {
             return;
         }
 
-        if (session.processor == null && slot == START_SLOT && primaryClick(event)) {
+        if (session.isMicrowave() && slot == START_SLOT && primaryClick(event)) {
             var result = MicrowaveBlock.start(session.interaction.data());
             if (result == MicrowaveBlock.StartResult.STARTED) {
                 region.markDirty();
@@ -126,20 +129,30 @@ public final class ProcessingMenu implements Listener {
                     case STARTED -> throw new IllegalStateException();
                 }));
             }
-        } else if (slot == OUTPUT_SLOT || slot == INPUT_SLOT) {
-            ItemStackKey key = slot == OUTPUT_SLOT ? session.outputKey : session.inputKey;
-            if (changeSlot(session, event, key)) region.markDirty();
-        } else if (slot >= top.getSize() && event.isShiftClick() && !session.heating()) {
-            ItemStack source = normalized(event.getCurrentItem());
-            ItemStack input = session.interaction.data().getData(session.inputKey);
-            int moved = session.accepts(source) ? insertable(input, source) : 0;
-            if (moved > 0) {
-                saveStack(session, session.inputKey, source.asQuantity(amount(input) + moved));
-                event.setCurrentItem(quantity(source, source.getAmount() - moved));
+        } else {
+            ItemStackKey key = slot == OUTPUT_SLOT ? session.outputKey : session.inputAt(slot);
+            if (key != null && changeSlot(session, event, key)) {
+                region.markDirty();
+            } else if (slot >= top.getSize() && event.isShiftClick() && !session.heating()
+                    && shiftInput(session, event)) {
                 region.markDirty();
             }
         }
         refreshItems(session);
+    }
+
+    private static boolean shiftInput(Session session, InventoryClickEvent event) {
+        ItemStack source = normalized(event.getCurrentItem());
+        if (source == null) return false;
+        ItemStackKey key = session.accepts(session.inputKey, source) ? session.inputKey : session.inputAt(RedstoneInfuserMenu.INGREDIENT_SLOT);
+        if (key == null || !session.accepts(key, source)) return false;
+
+        ItemStack input = session.interaction.data().getData(key);
+        int moved = insertable(input, source);
+        if (moved <= 0) return false;
+        saveStack(session, key, source.asQuantity(amount(input) + moved));
+        event.setCurrentItem(quantity(source, source.getAmount() - moved));
+        return true;
     }
 
     private void switchMenu(Session session, boolean upgrades) {
@@ -181,7 +194,7 @@ public final class ProcessingMenu implements Listener {
         boolean fromPlayer = slot >= session.inventory.getSize() && event.isShiftClick();
         ItemStack source = normalized(fromPlayer ? event.getCurrentItem() : event.getCursor());
         for (UpgradeSlot upgrade : UpgradeSlot.values()) {
-            if (session.processor != null && upgrade == UpgradeSlot.AUTOMATIC) continue;
+            if (!session.isMicrowave() && upgrade == UpgradeSlot.AUTOMATIC) continue;
             if (!fromPlayer && slot != upgrade.slot) continue;
 
             ItemStack template = upgrade.item.defaultItemStack();
@@ -250,7 +263,7 @@ public final class ProcessingMenu implements Listener {
             if (taken <= 0) return false;
             event.getView().setCursor(cursor.asQuantity(cursor.getAmount() + taken));
             saveStack(session, key, quantity(stack, stack.getAmount() - taken));
-        } else if (session.heating() || !session.accepts(cursor)) {
+        } else if (session.heating() || !session.accepts(key, cursor)) {
             return false;
         } else if (click == ClickType.LEFT && stack != null && !stack.isSimilar(cursor)
                 && cursor.getAmount() <= cursor.getMaxStackSize()) {
@@ -267,7 +280,9 @@ public final class ProcessingMenu implements Listener {
     }
 
     private static void saveStack(Session session, ItemStackKey key, ItemStack item) {
-        if (session.processor != null && key == session.inputKey) {
+        if (session.infuser != null && key != session.outputKey) {
+            session.infuser.block().changeInput(key, session.interaction.data(), item);
+        } else if (session.processor != null && key == session.inputKey) {
             session.processor.changeInput(session.interaction.data(), item);
         } else if (key == MicrowaveBlock.INPUT) {
             MicrowaveBlock.changeInput(session.interaction.data(), item);
@@ -285,8 +300,8 @@ public final class ProcessingMenu implements Listener {
         session.recordInteraction();
         if (event.getRawSlots().stream().noneMatch(slot -> slot < top.getSize())) return;
         if (session.upgrades || session.heating() || session.activeRegion() == null
-                || !session.accepts(event.getNewItems().get(INPUT_SLOT))
-                || event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize() && slot != INPUT_SLOT)) {
+                || event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize()
+                        && !session.accepts(session.inputAt(slot), event.getNewItems().get(slot)))) {
             event.setCancelled(true);
         }
     }
@@ -295,10 +310,16 @@ public final class ProcessingMenu implements Listener {
     public void saveDrag(InventoryDragEvent event) {
         if (!(event.getView().getTopInventory().getHolder(false) instanceof Session session)) return;
         if (session.upgrades) return;
-        ItemStack input = event.getNewItems().get(INPUT_SLOT);
         RegionFile region = session.activeRegion();
-        if (input != null && region != null) {
-            saveStack(session, session.inputKey, input.clone());
+        if (region == null) return;
+        boolean changed = false;
+        for (var entry : event.getNewItems().entrySet()) {
+            ItemStackKey key = session.inputAt(entry.getKey());
+            if (key == null) continue;
+            saveStack(session, key, entry.getValue().clone());
+            changed = true;
+        }
+        if (changed) {
             region.markDirty();
             for (Session viewer : sessions) {
                 if (viewer != session && viewer.interaction.data() == session.interaction.data()) viewer.renderItems();
@@ -332,7 +353,8 @@ public final class ProcessingMenu implements Listener {
     private static final class Session implements InventoryHolder {
         private final BlockInteractData interaction;
         private final Inventory inventory;
-        private final PoweredProcessingBlock processor;
+        private final @Nullable PoweredProcessingBlock processor;
+        private final @Nullable RedstoneInfuserMenu infuser;
         private final boolean upgrades;
         private final ItemStackKey inputKey;
         private final ItemStackKey outputKey;
@@ -347,9 +369,12 @@ public final class ProcessingMenu implements Listener {
             this.interaction = interaction;
             this.upgrades = upgrades;
             this.processor = interaction.data().getBlock() instanceof PoweredProcessingBlock block ? block : null;
-            this.inputKey = processor == null ? MicrowaveBlock.INPUT : processor.inputKey();
-            this.outputKey = processor == null ? MicrowaveBlock.OUTPUT : processor.outputKey();
-            this.gauge = switch (processor) {
+            this.infuser = interaction.data().getBlock() instanceof RedstoneInfuserBlock block ? new RedstoneInfuserMenu(block) : null;
+            this.inputKey = infuser != null ? infuser.block().primaryInputKey()
+                    : processor == null ? MicrowaveBlock.INPUT : processor.inputKey();
+            this.outputKey = infuser != null ? infuser.block().outputKey()
+                    : processor == null ? MicrowaveBlock.OUTPUT : processor.outputKey();
+            this.gauge = infuser != null ? MenuTextures.Gauge.REDSTONE_INFUSER : switch (processor) {
                 case null -> MenuTextures.Gauge.MICROWAVE;
                 case ElectricFurnaceBlock furnace -> MenuTextures.Gauge.ELECTRIC_FURNACE;
                 default -> MenuTextures.Gauge.CRUSHER;
@@ -359,9 +384,9 @@ public final class ProcessingMenu implements Listener {
                 inventory.setItem(BACK_SLOT, button(Material.ARROW, "gui.electronics.upgrades.back"));
             } else {
                 displayedFill = fill();
-                inventory = Bukkit.createInventory(this, 18, gauge.title(displayedFill));
+                inventory = Bukkit.createInventory(this, PROCESSING_SIZE, gauge.title(displayedFill));
                 inventory.setItem(UPGRADES_SLOT, button(Material.COMPARATOR, "gui.electronics.upgrades.title"));
-                if (processor == null) {
+                if (isMicrowave()) {
                     inventory.setItem(START_SLOT, MenuTextures.transparentTooltip(Component.translatable("gui.electronics.microwave.start")));
                 }
             }
@@ -388,15 +413,31 @@ public final class ProcessingMenu implements Listener {
         }
 
         private boolean heating() {
-            return processor == null && interaction.data().getDataOrDefault(MicrowaveBlock.TARGET, 0) > 0;
+            return isMicrowave() && interaction.data().getDataOrDefault(MicrowaveBlock.TARGET, 0) > 0;
         }
 
-        private boolean accepts(ItemStack item) {
+        private boolean isMicrowave() {
+            return processor == null && infuser == null;
+        }
+
+        private ItemStackKey inputAt(int slot) {
+            if (slot == INPUT_SLOT) return inputKey;
+            return infuser != null && slot == RedstoneInfuserMenu.INGREDIENT_SLOT ? infuser.ingredientKey() : null;
+        }
+
+        private boolean accepts(ItemStackKey key, ItemStack item) {
+            if (key == null) return false;
+            if (infuser != null) return infuser.accepts(key, item);
             return processor == null || processor.acceptsInput(item);
         }
 
         private int fill() {
             var data = interaction.data();
+            if (infuser != null) {
+                var block = infuser.block();
+                int cost = block.energyCost(data);
+                return cost > 0 ? gauge.fill(block.progress(data), cost) : 0;
+            }
             if (processor != null) return gauge.fill(processor.progress(data), processor.energyCost());
             int target = data.getDataOrDefault(MicrowaveBlock.TARGET, 0);
             return target == 0 ? 0 : MenuTextures.Gauge.MICROWAVE.fill(data.getDataOrDefault(MicrowaveBlock.PROGRESS, 0), target);
@@ -427,10 +468,11 @@ public final class ProcessingMenu implements Listener {
         private void renderItems() {
             if (upgrades) {
                 displayedOverclockers = renderUpgrade(UpgradeSlot.OVERCLOCKER, displayedOverclockers);
-                if (processor == null) displayedAutomatic = renderUpgrade(UpgradeSlot.AUTOMATIC, displayedAutomatic);
+                if (isMicrowave()) displayedAutomatic = renderUpgrade(UpgradeSlot.AUTOMATIC, displayedAutomatic);
                 return;
             }
             show(INPUT_SLOT, interaction.data().getData(inputKey));
+            if (infuser != null) show(RedstoneInfuserMenu.INGREDIENT_SLOT, interaction.data().getData(infuser.ingredientKey()));
             show(OUTPUT_SLOT, interaction.data().getData(outputKey));
         }
 

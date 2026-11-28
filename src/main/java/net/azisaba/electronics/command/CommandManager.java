@@ -3,6 +3,7 @@ package net.azisaba.electronics.command;
 import net.azisaba.electronics.ElectronicsPlugin;
 import net.azisaba.electronics.commands.GetBlockCommand;
 import net.azisaba.electronics.commands.GiveCommand;
+import net.azisaba.electronics.commands.RecipeCommand;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -18,7 +19,8 @@ import java.util.List;
 public class CommandManager implements TabExecutor {
     public static final List<ElectronicsCommand> COMMANDS = List.of(
             new GiveCommand(),
-            new GetBlockCommand()
+            new GetBlockCommand(),
+            new RecipeCommand()
     );
     private final ElectronicsPlugin plugin;
 
@@ -29,7 +31,7 @@ public class CommandManager implements TabExecutor {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
         try {
-            ElectronicsCommand cmd = getCommand(args[0]);
+            ElectronicsCommand cmd = getCommand(sender, args[0]);
             if (cmd == null) {
                 sender.sendMessage(Component.text("Unknown command: " + args[0], NamedTextColor.RED));
                 return true;
@@ -46,10 +48,10 @@ public class CommandManager implements TabExecutor {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NotNull [] args) {
         try {
-            if (args.length == 0) return COMMANDS.stream().map(ElectronicsCommand::getName).toList();
-            ElectronicsCommand cmd = getCommand(args[0]);
+            if (args.length == 0) return COMMANDS.stream().filter(c -> c.hasPermission(sender)).map(ElectronicsCommand::getName).toList();
+            ElectronicsCommand cmd = getCommand(sender, args[0]);
             if (cmd == null) {
-                return COMMANDS.stream().map(ElectronicsCommand::getName).filter(s -> s.startsWith(args[0])).toList();
+                return COMMANDS.stream().filter(c -> c.hasPermission(sender)).map(ElectronicsCommand::getName).filter(s -> s.startsWith(args[0])).toList();
             }
             String[] commandArguments = dropFirst(args);
             return cmd.getSuggestions(plugin, sender, commandArguments).toList();
@@ -59,9 +61,9 @@ public class CommandManager implements TabExecutor {
         }
     }
 
-    public static @Nullable ElectronicsCommand getCommand(String name) {
+    public static @Nullable ElectronicsCommand getCommand(@NotNull CommandSender sender, String name) {
         for (ElectronicsCommand command : COMMANDS) {
-            if (command.getName().equalsIgnoreCase(name)) return command;
+            if (command.getName().equalsIgnoreCase(name) && command.hasPermission(sender)) return command;
         }
         return null;
     }

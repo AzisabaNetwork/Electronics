@@ -8,11 +8,11 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 @SuppressWarnings("UnstableApiUsage")
-public final class MetalDust extends ElectronicsItem {
+public final class MetalDustItem extends ElectronicsItem {
     private final String name;
     private final Material ingot;
 
-    public MetalDust(String name, Material ingot) {
+    public MetalDustItem(String name, Material ingot) {
         this.name = name;
         this.ingot = ingot;
     }

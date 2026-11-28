@@ -10,11 +10,11 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-public final class EnergyCubeUpgradeKit extends MachineUpgradeItem {
+public final class EnergyCubeUpgradeKitItem extends MachineUpgradeItem {
     private final EnergyCubeBlock source;
     private final EnergyCubeBlock target;
 
-    public EnergyCubeUpgradeKit(String name, EnergyCubeBlock source, EnergyCubeBlock target) {
+    public EnergyCubeUpgradeKitItem(String name, EnergyCubeBlock source, EnergyCubeBlock target) {
         super(name);
         if (source == target || target.getMaxStoredEnergy() < source.getMaxStoredEnergy()) {
             throw new IllegalArgumentException("Target cube must preserve the source capacity");

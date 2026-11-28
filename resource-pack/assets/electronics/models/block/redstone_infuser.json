@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "electronics:block/redstone_infuser_side",
+    "top": "electronics:block/redstone_infuser_cap",
+    "bottom": "electronics:block/redstone_infuser_cap",
+    "particle": "electronics:block/redstone_infuser_side"
+  }
+}

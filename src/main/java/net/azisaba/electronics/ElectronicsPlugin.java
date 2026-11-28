@@ -6,6 +6,7 @@ import net.azisaba.electronics.listeners.ChunkListener;
 import net.azisaba.electronics.listeners.EnergyCubeMenu;
 import net.azisaba.electronics.listeners.GeneratorMenu;
 import net.azisaba.electronics.listeners.ProcessingMenu;
+import net.azisaba.electronics.listeners.RecipeMenu;
 import net.azisaba.electronics.listeners.PlayerListener;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.EnergyTransfer;
@@ -15,6 +16,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,6 +35,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     private final GeneratorMenu generatorMenu = new GeneratorMenu(this);
     private final EnergyCubeMenu energyCubeMenu = new EnergyCubeMenu();
     private final ProcessingMenu processingMenu = new ProcessingMenu(this);
+    private final RecipeMenu recipeMenu = new RecipeMenu(this);
     private final ElectronicsRecipes recipes = new ElectronicsRecipes(this);
 
     @Override
@@ -43,6 +46,11 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     @Override
     public void openPoweredProcessingMenu(@NotNull BlockInteractData interaction) {
         processingMenu.open(interaction);
+    }
+
+    @Override
+    public void openRecipeMenu(@NotNull Player player, boolean electronicsOnly) {
+        recipeMenu.open(player, electronicsOnly);
     }
 
     @Override
@@ -75,6 +83,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         generatorMenu.closeAll();
         energyCubeMenu.closeAll();
         processingMenu.closeAll();
+        recipeMenu.closeAll();
         loadedRegionsLock.writeLock().lock();
         try {
             loadedRegions.forEach(regionFile -> {
@@ -97,6 +106,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         getServer().getPluginManager().registerEvents(generatorMenu, this);
         getServer().getPluginManager().registerEvents(energyCubeMenu, this);
         getServer().getPluginManager().registerEvents(processingMenu, this);
+        getServer().getPluginManager().registerEvents(recipeMenu, this);
     }
 
     private void registerScheduler() {

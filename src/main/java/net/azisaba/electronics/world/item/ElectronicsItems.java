@@ -17,15 +17,17 @@ public class ElectronicsItems {
     public static final BlockItem ELECTRIC_FURNACE = register(new BlockItem(ElectronicsBlocks.ELECTRIC_FURNACE));
     public static final MachineUpgradeItem OVERCLOCKER_UPGRADE = register(new MachineUpgradeItem("overclocker_upgrade"));
     public static final MachineUpgradeItem AUTO_PROCESSING_UPGRADE = register(new MachineUpgradeItem("auto_processing_upgrade"));
-    public static final MetalDust IRON_DUST = register(new MetalDust("iron_dust", Material.IRON_INGOT));
-    public static final MetalDust COPPER_DUST = register(new MetalDust("copper_dust", Material.COPPER_INGOT));
-    public static final MetalDust GOLD_DUST = register(new MetalDust("gold_dust", Material.GOLD_INGOT));
+    public static final MetalDustItem IRON_DUST = register(new MetalDustItem("iron_dust", Material.IRON_INGOT));
+    public static final MetalDustItem COPPER_DUST = register(new MetalDustItem("copper_dust", Material.COPPER_INGOT));
+    public static final MetalDustItem GOLD_DUST = register(new MetalDustItem("gold_dust", Material.GOLD_INGOT));
     public static final BlockItem BASIC_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.BASIC_ENERGY_CUBE));
     public static final BlockItem ADVANCED_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.ADVANCED_ENERGY_CUBE));
-    public static final EnergyCubeUpgradeKit ADVANCED_ENERGY_CUBE_UPGRADE_KIT = register(new EnergyCubeUpgradeKit(
+    public static final EnergyCubeUpgradeKitItem ADVANCED_ENERGY_CUBE_UPGRADE_KIT = register(new EnergyCubeUpgradeKitItem(
             "advanced_energy_cube_upgrade_kit", ElectronicsBlocks.BASIC_ENERGY_CUBE, ElectronicsBlocks.ADVANCED_ENERGY_CUBE));
     public static final BlockItem VOID_LIQUID_PUMP = register(new BlockItem(ElectronicsBlocks.VOID_LIQUID_PUMP));
     public static final WrenchItem WRENCH = register(new WrenchItem());
+    public static final BlockItem REDSTONE_INFUSER = register(new BlockItem(ElectronicsBlocks.REDSTONE_INFUSER));
+    public static final GenericIngredientItem RED_DIAMOND = register(new GenericIngredientItem("red_diamond", Material.DIAMOND));
 
     public static <I extends ElectronicsItem> I register(@NotNull I item) {
         Registries.ITEM.register(item);

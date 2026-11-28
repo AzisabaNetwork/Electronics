@@ -99,6 +99,10 @@ public class Registry<T> {
         return map.keySet();
     }
 
+    public @NotNull Collection<T> values() {
+        return map.values();
+    }
+
     public @Nullable String getKey(@Nullable T value) {
         for (Map.Entry<String, T> entry : map.entrySet()) {
             if (entry.getValue().equals(value)) {

@@ -31,4 +31,8 @@ public interface ElectronicsCommand {
     default String getFullUsage() {
         return ("/electronics " + getName() + " " + getUsage()).trim();
     }
+
+    default boolean hasPermission(@NotNull CommandSender sender) {
+        return sender.hasPermission("electronics.command." + getName());
+    }
 }
