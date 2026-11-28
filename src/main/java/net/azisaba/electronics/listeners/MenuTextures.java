@@ -20,7 +20,8 @@ final class MenuTextures {
         GENERATOR("\uE000", 111, 30, '\uE100', true),
         ENERGY_CUBE("\uE813\uE003", 102, 56, '\uE140', false),
         MICROWAVE("\uE813\uE006", 66, 44, '\uE180', false),
-        CRUSHER("\uE813\uE007", 66, 44, '\uE1C0', false);
+        CRUSHER("\uE813\uE007", 66, 44, '\uE1C0', false),
+        ELECTRIC_FURNACE("\uE813\uE008", 66, 44, '\uE180', false);
 
         private final String background;
         private final int x;

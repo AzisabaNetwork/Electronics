@@ -47,6 +47,9 @@ final class ElectronicsRecipes {
         registerSmelting(ElectronicsItems.IRON_DUST);
         registerSmelting(ElectronicsItems.COPPER_DUST);
         registerSmelting(ElectronicsItems.GOLD_DUST);
+        register(ElectronicsItems.ELECTRIC_FURNACE, new String[]{"IRI", "CFC", "ICI"}, Map.of(
+                'I', Material.IRON_INGOT, 'R', Material.REDSTONE,
+                'C', Material.COPPER_INGOT, 'F', Material.FURNACE));
         register(ElectronicsItems.OVERCLOCKER_UPGRADE, new String[]{" C ", "RTR", " C "}, Map.of(
                 'C', Material.COPPER_INGOT, 'R', Material.REDSTONE, 'T', Material.REPEATER));
         register(ElectronicsItems.AUTO_PROCESSING_UPGRADE, new String[]{" I ", "RDR", " C "}, Map.of(

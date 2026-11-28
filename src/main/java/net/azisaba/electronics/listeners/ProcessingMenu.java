@@ -3,7 +3,8 @@ package net.azisaba.electronics.listeners;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.MicrowaveBlock;
-import net.azisaba.electronics.world.block.CrusherBlock;
+import net.azisaba.electronics.world.block.ElectricFurnaceBlock;
+import net.azisaba.electronics.world.block.PoweredProcessingBlock;
 import net.azisaba.electronics.world.block.MachineUpgrades;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.key.IntegerKey;
@@ -111,7 +112,7 @@ public final class ProcessingMenu implements Listener {
             return;
         }
 
-        if (!session.crusher && slot == START_SLOT && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT)) {
+        if (session.processor == null && slot == START_SLOT && primaryClick(event)) {
             var result = MicrowaveBlock.start(session.interaction.data());
             if (result == MicrowaveBlock.StartResult.STARTED) {
                 region.markDirty();
@@ -180,7 +181,7 @@ public final class ProcessingMenu implements Listener {
         boolean fromPlayer = slot >= session.inventory.getSize() && event.isShiftClick();
         ItemStack source = normalized(fromPlayer ? event.getCurrentItem() : event.getCursor());
         for (UpgradeSlot upgrade : UpgradeSlot.values()) {
-            if (session.crusher && upgrade == UpgradeSlot.AUTOMATIC) continue;
+            if (session.processor != null && upgrade == UpgradeSlot.AUTOMATIC) continue;
             if (!fromPlayer && slot != upgrade.slot) continue;
 
             ItemStack template = upgrade.item.defaultItemStack();
@@ -266,8 +267,8 @@ public final class ProcessingMenu implements Listener {
     }
 
     private static void saveStack(Session session, ItemStackKey key, ItemStack item) {
-        if (session.crusher && key == session.inputKey) {
-            CrusherBlock.setInput(session.interaction.data(), item);
+        if (session.processor != null && key == session.inputKey) {
+            session.processor.changeInput(session.interaction.data(), item);
         } else if (item == null) {
             session.interaction.data().removeData(key);
         } else {
@@ -329,7 +330,7 @@ public final class ProcessingMenu implements Listener {
     private static final class Session implements InventoryHolder {
         private final BlockInteractData interaction;
         private final Inventory inventory;
-        private final boolean crusher;
+        private final PoweredProcessingBlock processor;
         private final boolean upgrades;
         private final ItemStackKey inputKey;
         private final ItemStackKey outputKey;
@@ -343,10 +344,14 @@ public final class ProcessingMenu implements Listener {
         private Session(BlockInteractData interaction, boolean upgrades) {
             this.interaction = interaction;
             this.upgrades = upgrades;
-            this.crusher = interaction.data().getBlock() instanceof CrusherBlock;
-            this.inputKey = crusher ? CrusherBlock.INPUT : MicrowaveBlock.INPUT;
-            this.outputKey = crusher ? CrusherBlock.OUTPUT : MicrowaveBlock.OUTPUT;
-            this.gauge = crusher ? MenuTextures.Gauge.CRUSHER : MenuTextures.Gauge.MICROWAVE;
+            this.processor = interaction.data().getBlock() instanceof PoweredProcessingBlock block ? block : null;
+            this.inputKey = processor == null ? MicrowaveBlock.INPUT : processor.inputKey();
+            this.outputKey = processor == null ? MicrowaveBlock.OUTPUT : processor.outputKey();
+            this.gauge = switch (processor) {
+                case null -> MenuTextures.Gauge.MICROWAVE;
+                case ElectricFurnaceBlock furnace -> MenuTextures.Gauge.ELECTRIC_FURNACE;
+                default -> MenuTextures.Gauge.CRUSHER;
+            };
             if (upgrades) {
                 inventory = Bukkit.createInventory(this, 9, Component.translatable("gui.electronics.upgrades.title"));
                 inventory.setItem(BACK_SLOT, button(Material.ARROW, "gui.electronics.upgrades.back"));
@@ -354,7 +359,7 @@ public final class ProcessingMenu implements Listener {
                 displayedFill = fill();
                 inventory = Bukkit.createInventory(this, 18, gauge.title(displayedFill));
                 inventory.setItem(UPGRADES_SLOT, button(Material.COMPARATOR, "gui.electronics.upgrades.title"));
-                if (!crusher) {
+                if (processor == null) {
                     inventory.setItem(START_SLOT, MenuTextures.transparentTooltip(Component.translatable("gui.electronics.microwave.start")));
                 }
             }
@@ -381,16 +386,16 @@ public final class ProcessingMenu implements Listener {
         }
 
         private boolean heating() {
-            return !crusher && interaction.data().getDataOrDefault(MicrowaveBlock.TARGET, 0) > 0;
+            return processor == null && interaction.data().getDataOrDefault(MicrowaveBlock.TARGET, 0) > 0;
         }
 
         private boolean accepts(ItemStack item) {
-            return !crusher || CrusherBlock.accepts(item);
+            return processor == null || processor.acceptsInput(item);
         }
 
         private int fill() {
             var data = interaction.data();
-            if (crusher) return gauge.fill(data.getDataOrDefault(CrusherBlock.PROGRESS, 0), CrusherBlock.ENERGY_COST);
+            if (processor != null) return gauge.fill(processor.progress(data), processor.energyCost());
             int target = data.getDataOrDefault(MicrowaveBlock.TARGET, 0);
             return target == 0 ? 0 : MenuTextures.Gauge.MICROWAVE.fill(data.getDataOrDefault(MicrowaveBlock.PROGRESS, 0), target);
         }
@@ -420,7 +425,7 @@ public final class ProcessingMenu implements Listener {
         private void renderItems() {
             if (upgrades) {
                 displayedOverclockers = renderUpgrade(UpgradeSlot.OVERCLOCKER, displayedOverclockers);
-                if (!crusher) displayedAutomatic = renderUpgrade(UpgradeSlot.AUTOMATIC, displayedAutomatic);
+                if (processor == null) displayedAutomatic = renderUpgrade(UpgradeSlot.AUTOMATIC, displayedAutomatic);
                 return;
             }
             show(INPUT_SLOT, interaction.data().getData(inputKey));

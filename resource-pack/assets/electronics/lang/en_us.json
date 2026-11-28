@@ -2,6 +2,7 @@
   "block.electronics.generator": "Generator",
   "block.electronics.microwave": "Microwave",
   "block.electronics.crusher": "Electric Crusher",
+  "block.electronics.electric_furnace": "Electric Furnace",
   "item.electronics.overclocker_upgrade": "Overclocker Upgrade",
   "item.electronics.auto_processing_upgrade": "Auto Processing Upgrade",
   "gui.electronics.upgrades.title": "Upgrades",

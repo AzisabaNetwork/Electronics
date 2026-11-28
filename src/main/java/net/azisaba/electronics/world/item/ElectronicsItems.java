@@ -14,6 +14,7 @@ public class ElectronicsItems {
     public static final BlockItem GENERATOR = register(new BlockItem(ElectronicsBlocks.GENERATOR));
     public static final BlockItem MICROWAVE = register(new BlockItem(ElectronicsBlocks.MICROWAVE));
     public static final BlockItem CRUSHER = register(new BlockItem(ElectronicsBlocks.CRUSHER));
+    public static final BlockItem ELECTRIC_FURNACE = register(new BlockItem(ElectronicsBlocks.ELECTRIC_FURNACE));
     public static final MachineUpgradeItem OVERCLOCKER_UPGRADE = register(new MachineUpgradeItem("overclocker_upgrade"));
     public static final MachineUpgradeItem AUTO_PROCESSING_UPGRADE = register(new MachineUpgradeItem("auto_processing_upgrade"));
     public static final MetalDust IRON_DUST = register(new MetalDust("iron_dust", Material.IRON_INGOT));

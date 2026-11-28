@@ -2,6 +2,15 @@
   "providers": [
     {
       "type": "bitmap",
+      "file": "electronics:gui/electric_furnace.png",
+      "ascent": 13,
+      "height": 150,
+      "chars": [
+        "\ue008"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "electronics:gui/crusher.png",
       "ascent": 13,
       "height": 150,

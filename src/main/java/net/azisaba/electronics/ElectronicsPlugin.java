@@ -41,7 +41,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     }
 
     @Override
-    public void openCrusherMenu(@NotNull BlockInteractData interaction) {
+    public void openPoweredProcessingMenu(@NotNull BlockInteractData interaction) {
         processingMenu.open(interaction);
     }
 

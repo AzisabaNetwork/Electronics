@@ -2,6 +2,7 @@
   "block.electronics.generator": "発電機",
   "block.electronics.microwave": "電子レンジ",
   "block.electronics.crusher": "電動粉砕機",
+  "block.electronics.electric_furnace": "電気かまど",
   "item.electronics.overclocker_upgrade": "オーバークロックアップグレード",
   "item.electronics.auto_processing_upgrade": "自動処理アップグレード",
   "gui.electronics.upgrades.title": "アップグレード",

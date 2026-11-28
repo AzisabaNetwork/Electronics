@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "electronics:block/electric_furnace_side",
+    "top": "electronics:block/electric_furnace_cap",
+    "bottom": "electronics:block/electric_furnace_cap",
+    "particle": "electronics:block/electric_furnace_side"
+  }
+}
