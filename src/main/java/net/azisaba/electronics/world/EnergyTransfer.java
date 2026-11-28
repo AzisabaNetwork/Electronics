@@ -139,7 +139,7 @@ public final class EnergyTransfer {
             this.data = data;
             this.receiver = receiver;
             this.storage = receiver instanceof EnergyStorage battery ? battery : null;
-            this.inputLeft = receiver.energyInputLimit();
+            this.inputLeft = receiver.energyInputLimit(data);
             // Charge received during this transfer pass is available for output on the next tick.
             if (storage != null) {
                 this.energy = Math.max(0, data.getDataOrDefault(storage.energyKey(), 0));

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "electronics:item/overclocker_upgrade"
+  }
+}

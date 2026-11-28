@@ -79,17 +79,34 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
     }
 
     @Override
+    public int energyInputLimit(BaseElectronicsBlockData<?> data) {
+        int level = data.getDataOrDefault(TARGET, 0) > 0
+                ? MachineUpgrades.cycleOverclockers(data) : MachineUpgrades.overclockers(data);
+        return MachineUpgrades.inputLimit(energyInputLimit(), level);
+    }
+
+    @Override
     public boolean canInput(BaseElectronicsBlockData<?> data, BlockFace face) {
-        return data.getDataOrDefault(TARGET, 0) > data.getDataOrDefault(PROGRESS, 0);
+        int target = data.getDataOrDefault(TARGET, 0);
+        if (target > 0) return target > data.getDataOrDefault(PROGRESS, 0);
+        ItemStack input = data.getData(INPUT);
+        ItemStack output = data.getData(OUTPUT);
+        return MachineUpgrades.autoProcessing(data) && input != null && input.getType().isEdible()
+                && (output == null || output.getAmount() < output.getMaxStackSize());
     }
 
     @Override
     public IntUnaryOperator createEnergyInput(World world, RegionFile region, BaseElectronicsBlockData<?> data) {
         var input = createEnergyInput(world, data);
         return offered -> {
+            boolean idle = data.getDataOrDefault(TARGET, 0) == 0;
             int used = input.applyAsInt(offered);
             if (used > 0) {
                 region.markDirty();
+                if (idle) {
+                    Location center = blockLocation(world, data).toCenterLocation();
+                    world.playSound(center, "electronics:microwave.start", SoundCategory.BLOCKS, 0.7f, 1);
+                }
                 playPoweredSound(world, data);
             }
             return used;
@@ -99,7 +116,7 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
     private void playPoweredSound(World world, BaseElectronicsBlockData<?> data) {
         int target = data.getDataOrDefault(TARGET, 0);
         if (data.getDataOrDefault(PROGRESS, 0) >= target) {
-            if (target == ORE_COST) {
+            if (isOreCycle(data, target)) {
                 Location center = blockLocation(world, data).toCenterLocation();
                 world.playSound(center, "electronics:microwave.spark", SoundCategory.BLOCKS, 0.85f, 1);
             }
@@ -123,6 +140,9 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
     @Override
     public IntUnaryOperator createEnergyInput(World world, BaseElectronicsBlockData<?> data) {
         return offered -> {
+            if (offered <= 0) return 0;
+            if (data.getDataOrDefault(TARGET, 0) == 0
+                    && (!MachineUpgrades.autoProcessing(data) || start(data, false) != StartResult.STARTED)) return 0;
             int progress = data.getDataOrDefault(PROGRESS, 0);
             int used = Math.min(offered, data.getDataOrDefault(TARGET, 0) - progress);
             if (used <= 0) return 0;
@@ -134,18 +154,31 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
     public enum StartResult { STARTED, BUSY, UNSUPPORTED, OUTPUT_FULL }
 
     public static StartResult start(BaseElectronicsBlockData<?> data) {
+        return start(data, true);
+    }
+
+    private static boolean isOreCycle(BaseElectronicsBlockData<?> data, int target) {
+        // An in-flight cycle may still have the higher target saved by the old cost formula.
+        int legacyOreCost = ORE_COST * (4 + MachineUpgrades.cycleOverclockers(data)) / 4;
+        return data.getData(RESULT) == null && (target == ORE_COST || target == legacyOreCost);
+    }
+
+    private static StartResult start(BaseElectronicsBlockData<?> data, boolean allowOre) {
         if (data.getDataOrDefault(TARGET, 0) > 0) return StartResult.BUSY;
         ItemStack input = data.getData(INPUT);
         if (input == null || input.isEmpty()) return StartResult.UNSUPPORTED;
 
         Material material = input.getType();
         boolean ore = material.name().endsWith("_ORE") || EXTRA_ORES.contains(material);
+        if (ore && !allowOre) return StartResult.UNSUPPORTED;
         ItemStack result = ore ? null : foodResult(input);
         if (!ore && result == null) return StartResult.UNSUPPORTED;
         if (result != null && !fits(data.getData(OUTPUT), result)) return StartResult.OUTPUT_FULL;
 
         if (result != null) data.setData(RESULT, result);
         data.setData(PROGRESS, 0);
+        int level = MachineUpgrades.overclockers(data);
+        data.setData(MachineUpgrades.CYCLE_OVERCLOCKERS, level);
         data.setData(TARGET, ore ? ORE_COST : FOOD_COST);
         return StartResult.STARTED;
     }
@@ -185,7 +218,9 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
         ItemStack output = data.getData(OUTPUT);
         if (input != null && result != null && !fits(output, result)) return;
 
+        boolean ore = isOreCycle(data, target);
         data.removeData(TARGET);
+        data.removeData(MachineUpgrades.CYCLE_OVERCLOCKERS);
         data.removeData(PROGRESS);
         data.removeData(RESULT);
         lastHumTick.remove(data);
@@ -197,7 +232,7 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
             data.setData(INPUT, input.asQuantity(input.getAmount() - 1));
         }
 
-        if (target == ORE_COST) {
+        if (ore) {
             world.createExplosion(blockLocation(world, data).toCenterLocation(), 2.5f, true);
         } else if (result != null) {
             data.setData(OUTPUT, result.asQuantity(result.getAmount() + (output == null ? 0 : output.getAmount())));
@@ -214,6 +249,7 @@ public final class MicrowaveBlock extends ElectronicsBlock implements EnergyCons
 
     @Override
     public void onRemove(@NotNull Location location, @NotNull BaseElectronicsBlockData<?> data) {
+        MachineUpgrades.drop(location, data);
         lastHumTick.remove(data);
         drop(location, data.removeData(INPUT));
         drop(location, data.removeData(OUTPUT));

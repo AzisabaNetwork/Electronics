@@ -59,6 +59,7 @@ public final class CrusherBlock extends ElectronicsBlock implements EnergyConsum
         }
         if (previous == null || item == null || item.isEmpty() || !previous.isSimilar(item)) {
             data.removeData(PROGRESS);
+            data.removeData(MachineUpgrades.CYCLE_OVERCLOCKERS);
         }
     }
 
@@ -82,6 +83,16 @@ public final class CrusherBlock extends ElectronicsBlock implements EnergyConsum
         return 20;
     }
 
+    private static int effectiveOverclockers(BaseElectronicsBlockData<?> data) {
+        return data.getDataOrDefault(PROGRESS, 0) > 0
+                ? MachineUpgrades.cycleOverclockers(data) : MachineUpgrades.overclockers(data);
+    }
+
+    @Override
+    public int energyInputLimit(BaseElectronicsBlockData<?> data) {
+        return MachineUpgrades.inputLimit(energyInputLimit(), effectiveOverclockers(data));
+    }
+
     @Override
     public boolean canInput(BaseElectronicsBlockData<?> data, BlockFace face) {
         return data.getDataOrDefault(PROGRESS, 0) < ENERGY_COST
@@ -94,6 +105,7 @@ public final class CrusherBlock extends ElectronicsBlock implements EnergyConsum
             if (offered <= 0 || !canInput(data, BlockFace.SELF)) return 0;
             int progress = data.getDataOrDefault(PROGRESS, 0);
             int used = Math.min(offered, ENERGY_COST - progress);
+            if (progress == 0) data.setData(MachineUpgrades.CYCLE_OVERCLOCKERS, MachineUpgrades.overclockers(data));
             data.setData(PROGRESS, progress + used);
             return used;
         };
@@ -119,6 +131,7 @@ public final class CrusherBlock extends ElectronicsBlock implements EnergyConsum
                 setInput(data, input.getAmount() == 1 ? null : input.asQuantity(input.getAmount() - 1));
                 data.setData(OUTPUT, dust.asQuantity(2 + (output == null ? 0 : output.getAmount())));
                 data.removeData(PROGRESS);
+                data.removeData(MachineUpgrades.CYCLE_OVERCLOCKERS);
                 region.markDirty();
             }
         }
@@ -209,6 +222,7 @@ public final class CrusherBlock extends ElectronicsBlock implements EnergyConsum
 
     @Override
     public void onRemove(@NotNull Location location, @NotNull BaseElectronicsBlockData<?> data) {
+        MachineUpgrades.drop(location, data);
         drop(location, data.removeData(INPUT));
         drop(location, data.removeData(OUTPUT));
     }

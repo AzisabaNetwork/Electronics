@@ -4,10 +4,16 @@ import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.MicrowaveBlock;
 import net.azisaba.electronics.world.block.CrusherBlock;
+import net.azisaba.electronics.world.block.MachineUpgrades;
+import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
+import net.azisaba.electronics.world.block.state.key.IntegerKey;
 import net.azisaba.electronics.world.block.state.key.ItemStackKey;
+import net.azisaba.electronics.world.item.ElectronicsItems;
+import net.azisaba.electronics.world.item.MachineUpgradeItem;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,6 +26,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
@@ -31,10 +38,22 @@ public final class ProcessingMenu implements Listener {
     private static final int INPUT_SLOT = 1;
     private static final int OUTPUT_SLOT = 7;
     private static final int START_SLOT = 13;
+    private static final int UPGRADES_SLOT = 9;
+    private static final int BACK_SLOT = 0;
+    private static final int TITLE_UPDATE_INTERVAL = 1;
+    private final Plugin plugin;
     private final Set<Session> sessions = new HashSet<>();
 
+    public ProcessingMenu(Plugin plugin) {
+        this.plugin = plugin;
+    }
+
     public void open(BlockInteractData interaction) {
-        Session session = new Session(interaction);
+        open(interaction, false);
+    }
+
+    private void open(BlockInteractData interaction, boolean upgrades) {
+        Session session = new Session(interaction, upgrades);
         interaction.player().openInventory(session.inventory);
         if (session.isOpen()) sessions.add(session);
     }
@@ -69,6 +88,7 @@ public final class ProcessingMenu implements Listener {
     public void onClick(InventoryClickEvent event) {
         Inventory top = event.getView().getTopInventory();
         if (!(top.getHolder(false) instanceof Session session)) return;
+        session.recordInteraction();
 
         int slot = event.getRawSlot();
         boolean inMachine = slot >= 0 && slot < top.getSize();
@@ -76,6 +96,20 @@ public final class ProcessingMenu implements Listener {
         event.setCancelled(true);
         RegionFile region = session.activeRegion();
         if (region == null) return;
+
+        if (session.upgrades) {
+            if (slot == BACK_SLOT && primaryClick(event)) {
+                switchMenu(session, false);
+            } else if (changeUpgrade(session, event)) {
+                region.markDirty();
+                refreshItems(session);
+            }
+            return;
+        }
+        if (slot == UPGRADES_SLOT && primaryClick(event)) {
+            switchMenu(session, true);
+            return;
+        }
 
         if (!session.crusher && slot == START_SLOT && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT)) {
             var result = MicrowaveBlock.start(session.interaction.data());
@@ -105,6 +139,89 @@ public final class ProcessingMenu implements Listener {
             }
         }
         refreshItems(session);
+    }
+
+    private void switchMenu(Session session, boolean upgrades) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (session.isOpen() && session.activeRegion() != null) {
+                open(session.interaction, upgrades);
+            }
+        });
+    }
+
+    private static boolean primaryClick(InventoryClickEvent event) {
+        return event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT;
+    }
+
+    private enum UpgradeSlot {
+        OVERCLOCKER(2, MachineUpgrades.OVERCLOCKERS, MachineUpgrades.MAX_OVERCLOCKERS,
+                ElectronicsItems.OVERCLOCKER_UPGRADE),
+        AUTOMATIC(6, MachineUpgrades.AUTO_PROCESSING, 1, ElectronicsItems.AUTO_PROCESSING_UPGRADE);
+
+        private final int slot;
+        private final IntegerKey key;
+        private final int limit;
+        private final MachineUpgradeItem item;
+
+        UpgradeSlot(int slot, IntegerKey key, int limit, MachineUpgradeItem item) {
+            this.slot = slot;
+            this.key = key;
+            this.limit = limit;
+            this.item = item;
+        }
+
+        int count(BaseElectronicsBlockData<?> data) {
+            return Math.clamp(data.getDataOrDefault(key, 0), 0, limit);
+        }
+    }
+
+    private static boolean changeUpgrade(Session session, InventoryClickEvent event) {
+        int slot = event.getRawSlot();
+        boolean fromPlayer = slot >= session.inventory.getSize() && event.isShiftClick();
+        ItemStack source = normalized(fromPlayer ? event.getCurrentItem() : event.getCursor());
+        for (UpgradeSlot upgrade : UpgradeSlot.values()) {
+            if (session.crusher && upgrade == UpgradeSlot.AUTOMATIC) continue;
+            if (!fromPlayer && slot != upgrade.slot) continue;
+
+            ItemStack template = upgrade.item.defaultItemStack();
+            var data = session.interaction.data();
+            int installed = upgrade.count(data);
+            if (source != null && source.isSimilar(template) && (fromPlayer || primaryClick(event))) {
+                int moved = Math.min(upgrade.limit - installed, source.getAmount());
+                if (event.getClick() == ClickType.RIGHT) moved = Math.min(moved, 1);
+                if (moved <= 0) return false;
+                ItemStack remaining = quantity(source, source.getAmount() - moved);
+                if (fromPlayer) {
+                    event.setCurrentItem(remaining);
+                } else {
+                    event.getView().setCursor(remaining);
+                }
+                data.setData(upgrade.key, installed + moved);
+                return true;
+            }
+            if (!fromPlayer && source == null && installed > 0 && (primaryClick(event) || event.isShiftClick())) {
+                int remaining;
+                if (event.isShiftClick()) {
+                    remaining = amount(session.interaction.player().getInventory()
+                            .addItem(template.asQuantity(installed)).get(0));
+                } else {
+                    int taken = event.getClick() == ClickType.RIGHT ? 1 : installed;
+                    event.getView().setCursor(template.asQuantity(taken));
+                    remaining = installed - taken;
+                }
+                if (remaining == installed) return false;
+                if (remaining == 0) data.removeData(upgrade.key);
+                else data.setData(upgrade.key, remaining);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static ItemStack button(Material material, String label) {
+        ItemStack item = ItemStack.of(material);
+        item.editMeta(meta -> meta.itemName(Component.translatable(label)));
+        return item;
     }
 
     private static boolean changeSlot(Session session, InventoryClickEvent event, ItemStackKey key) {
@@ -162,8 +279,9 @@ public final class ProcessingMenu implements Listener {
     public void onDrag(InventoryDragEvent event) {
         Inventory top = event.getView().getTopInventory();
         if (!(top.getHolder(false) instanceof Session session)) return;
+        session.recordInteraction();
         if (event.getRawSlots().stream().noneMatch(slot -> slot < top.getSize())) return;
-        if (session.heating() || session.activeRegion() == null
+        if (session.upgrades || session.heating() || session.activeRegion() == null
                 || !session.accepts(event.getNewItems().get(INPUT_SLOT))
                 || event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize() && slot != INPUT_SLOT)) {
             event.setCancelled(true);
@@ -173,6 +291,7 @@ public final class ProcessingMenu implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void saveDrag(InventoryDragEvent event) {
         if (!(event.getView().getTopInventory().getHolder(false) instanceof Session session)) return;
+        if (session.upgrades) return;
         ItemStack input = event.getNewItems().get(INPUT_SLOT);
         RegionFile region = session.activeRegion();
         if (input != null && region != null) {
@@ -211,21 +330,33 @@ public final class ProcessingMenu implements Listener {
         private final BlockInteractData interaction;
         private final Inventory inventory;
         private final boolean crusher;
+        private final boolean upgrades;
         private final ItemStackKey inputKey;
         private final ItemStackKey outputKey;
         private final MenuTextures.Gauge gauge;
         private int displayedFill;
+        private int lastInteractionTick = Bukkit.getCurrentTick();
+        private int lastTitleUpdateTick = lastInteractionTick;
+        private int displayedOverclockers = -1;
+        private int displayedAutomatic = -1;
 
-        private Session(BlockInteractData interaction) {
+        private Session(BlockInteractData interaction, boolean upgrades) {
             this.interaction = interaction;
+            this.upgrades = upgrades;
             this.crusher = interaction.data().getBlock() instanceof CrusherBlock;
             this.inputKey = crusher ? CrusherBlock.INPUT : MicrowaveBlock.INPUT;
             this.outputKey = crusher ? CrusherBlock.OUTPUT : MicrowaveBlock.OUTPUT;
             this.gauge = crusher ? MenuTextures.Gauge.CRUSHER : MenuTextures.Gauge.MICROWAVE;
-            this.displayedFill = fill();
-            this.inventory = Bukkit.createInventory(this, 18, gauge.title(displayedFill));
-            if (!crusher) {
-                inventory.setItem(START_SLOT, MenuTextures.transparentTooltip(Component.translatable("gui.electronics.microwave.start")));
+            if (upgrades) {
+                inventory = Bukkit.createInventory(this, 9, Component.translatable("gui.electronics.upgrades.title"));
+                inventory.setItem(BACK_SLOT, button(Material.ARROW, "gui.electronics.upgrades.back"));
+            } else {
+                displayedFill = fill();
+                inventory = Bukkit.createInventory(this, 18, gauge.title(displayedFill));
+                inventory.setItem(UPGRADES_SLOT, button(Material.COMPARATOR, "gui.electronics.upgrades.title"));
+                if (!crusher) {
+                    inventory.setItem(START_SLOT, MenuTextures.transparentTooltip(Component.translatable("gui.electronics.microwave.start")));
+                }
             }
             renderItems();
         }
@@ -264,18 +395,47 @@ public final class ProcessingMenu implements Listener {
             return target == 0 ? 0 : MenuTextures.Gauge.MICROWAVE.fill(data.getDataOrDefault(MicrowaveBlock.PROGRESS, 0), target);
         }
 
+        private void recordInteraction() {
+            lastInteractionTick = Bukkit.getCurrentTick();
+        }
+
         private void render() {
             renderItems();
+            if (upgrades) return;
             int fill = fill();
-            if (fill != displayedFill) {
-                MenuTextures.updateTitle(interaction.player(), gauge.title(fill));
-                displayedFill = fill;
-            }
+            if (fill == displayedFill) return;
+
+            Player player = interaction.player();
+            int tick = Bukkit.getCurrentTick();
+            // Updating the font title recreates the client screen, which interrupts inventory gestures.
+            if (tick - lastTitleUpdateTick < TITLE_UPDATE_INTERVAL
+                    || tick - lastInteractionTick < TITLE_UPDATE_INTERVAL
+                    || normalized(player.getOpenInventory().getCursor()) != null) return;
+
+            MenuTextures.updateTitle(player, gauge.title(fill));
+            displayedFill = fill;
+            lastTitleUpdateTick = tick;
         }
 
         private void renderItems() {
+            if (upgrades) {
+                displayedOverclockers = renderUpgrade(UpgradeSlot.OVERCLOCKER, displayedOverclockers);
+                if (!crusher) displayedAutomatic = renderUpgrade(UpgradeSlot.AUTOMATIC, displayedAutomatic);
+                return;
+            }
             show(INPUT_SLOT, interaction.data().getData(inputKey));
             show(OUTPUT_SLOT, interaction.data().getData(outputKey));
+        }
+
+        private int renderUpgrade(UpgradeSlot upgrade, int previous) {
+            int count = upgrade.count(interaction.data());
+            if (count != previous) {
+                ItemStack display = count == 0
+                        ? button(Material.GRAY_STAINED_GLASS_PANE, "item.electronics." + upgrade.item.getName())
+                        : upgrade.item.defaultItemStack().asQuantity(count);
+                inventory.setItem(upgrade.slot, display);
+            }
+            return count;
         }
 
         private void show(int slot, ItemStack item) {

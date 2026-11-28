@@ -6,5 +6,9 @@ import org.bukkit.block.BlockFace;
 public interface EnergyReceiver {
     int energyInputLimit();
 
+    default int energyInputLimit(BaseElectronicsBlockData<?> data) {
+        return energyInputLimit();
+    }
+
     boolean canInput(BaseElectronicsBlockData<?> data, BlockFace face);
 }

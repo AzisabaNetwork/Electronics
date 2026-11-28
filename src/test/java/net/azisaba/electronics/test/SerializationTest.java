@@ -1,6 +1,7 @@
 package net.azisaba.electronics.test;
 
 import net.azisaba.electronics.world.block.CrusherBlock;
+import net.azisaba.electronics.world.block.MachineUpgrades;
 import net.azisaba.electronics.world.item.ElectronicsItems;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -127,6 +128,42 @@ public class SerializationTest {
         CrusherBlock.setInput(data, ItemStack.of(Material.RAW_GOLD));
         Assertions.assertNull(data.getData(CrusherBlock.PROGRESS));
         Assertions.assertEquals(0, power.applyAsInt(20));
+    }
+
+    @Test
+    public void testMachineUpgradesApplyOnNextCycle() {
+        var crusher = ElectronicsBlocks.CRUSHER;
+        var data = new ElectronicsBlockData(new BlockDataBaseProperties("crusher", 0, 64, 0));
+        CrusherBlock.setInput(data, ItemStack.of(Material.RAW_IRON));
+        data.setData(MachineUpgrades.OVERCLOCKERS, 2);
+        Assertions.assertEquals(30, crusher.energyInputLimit(data));
+        var power = crusher.createEnergyInput(null, data);
+        Assertions.assertEquals(30, power.applyAsInt(30));
+        data.removeData(MachineUpgrades.OVERCLOCKERS);
+        Assertions.assertEquals(30, crusher.energyInputLimit(data));
+        for (int i = 1; i < 80; i++) Assertions.assertEquals(30, power.applyAsInt(30));
+        Assertions.assertEquals(2400, data.getData(CrusherBlock.PROGRESS));
+        Assertions.assertEquals(0, power.applyAsInt(30));
+        CrusherBlock.setInput(data, null);
+        data.setData(MachineUpgrades.OVERCLOCKERS, 1);
+        Assertions.assertEquals(25, crusher.energyInputLimit(data));
+        data.removeData(MachineUpgrades.OVERCLOCKERS);
+        Assertions.assertEquals(20, crusher.energyInputLimit(data));
+    }
+
+    @Test
+    public void testMicrowaveDoesNotAutomaticallyHeatOre() {
+        var microwave = ElectronicsBlocks.MICROWAVE;
+        var data = new ElectronicsBlockData(new BlockDataBaseProperties("microwave", 0, 64, 0));
+        data.setData(MicrowaveBlock.INPUT, ItemStack.of(Material.RAW_IRON));
+        data.setData(MachineUpgrades.AUTO_PROCESSING, 1);
+        data.setData(MachineUpgrades.OVERCLOCKERS, 1);
+        Assertions.assertEquals(0, microwave.createEnergyInput(null, data).applyAsInt(30));
+        Assertions.assertNull(data.getData(MicrowaveBlock.TARGET));
+        Assertions.assertEquals(MicrowaveBlock.StartResult.STARTED, MicrowaveBlock.start(data));
+        Assertions.assertEquals(200, data.getData(MicrowaveBlock.TARGET));
+        data.removeData(MachineUpgrades.OVERCLOCKERS);
+        Assertions.assertEquals(25, microwave.energyInputLimit(data));
     }
 
     @Test

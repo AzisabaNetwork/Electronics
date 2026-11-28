@@ -32,7 +32,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     private final ReentrantReadWriteLock loadedRegionsLock = new ReentrantReadWriteLock();
     private final GeneratorMenu generatorMenu = new GeneratorMenu(this);
     private final EnergyCubeMenu energyCubeMenu = new EnergyCubeMenu();
-    private final ProcessingMenu processingMenu = new ProcessingMenu();
+    private final ProcessingMenu processingMenu = new ProcessingMenu(this);
     private final ElectronicsRecipes recipes = new ElectronicsRecipes(this);
 
     @Override
