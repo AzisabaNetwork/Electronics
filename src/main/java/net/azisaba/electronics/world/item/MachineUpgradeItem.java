@@ -7,7 +7,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 @SuppressWarnings("UnstableApiUsage")
-public final class MachineUpgradeItem extends ElectronicsItem {
+public class MachineUpgradeItem extends ElectronicsItem {
     private final String name;
 
     public MachineUpgradeItem(String name) {

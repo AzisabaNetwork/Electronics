@@ -167,6 +167,24 @@ public class SerializationTest {
     }
 
     @Test
+    public void testEnergyCubeUpgradePreservesExistingState() {
+        var data = new ElectronicsBlockData(new BlockDataBaseProperties("basic_energy_cube", -7, 64, 21));
+        data.setData(EnergyCubeBlock.STORED_ENERGY, 475_000);
+        data.setData(EnergyCubeBlock.OUTPUT_FACE, BlockFace.WEST);
+
+        var upgraded = data.withOwnerBlock(ElectronicsBlocks.ADVANCED_ENERGY_CUBE.getName());
+        var restored = ExtraCodecs.decodeFromBytes(ElectronicsBlockData.CODEC,
+                ExtraCodecs.encodeToBytes(ElectronicsBlockData.CODEC, upgraded));
+        Assertions.assertEquals(new BlockDataBaseProperties("advanced_energy_cube", -7, 64, 21),
+                restored.getBaseProperties());
+        Assertions.assertSame(ElectronicsBlocks.ADVANCED_ENERGY_CUBE, restored.getBlock());
+        Assertions.assertEquals(475_000, restored.getData(EnergyCubeBlock.STORED_ENERGY));
+        Assertions.assertEquals(BlockFace.WEST, restored.getData(EnergyCubeBlock.OUTPUT_FACE));
+        upgraded.setData(EnergyCubeBlock.STORED_ENERGY, 500_000);
+        Assertions.assertEquals(475_000, data.getData(EnergyCubeBlock.STORED_ENERGY));
+    }
+
+    @Test
     public void testTagSerialization() {
         CompoundTag tag = new CompoundTag();
         tag.put("test1", StringTag.of("First Hello world!"));

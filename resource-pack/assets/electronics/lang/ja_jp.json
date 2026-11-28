@@ -16,6 +16,8 @@
   "gui.electronics.microwave.output_full": "出力スロットを空けてください",
   "block.electronics.basic_energy_cube": "エネルギーキューブ (基本)",
   "block.electronics.advanced_energy_cube": "エネルギーキューブ (強化)",
+  "item.electronics.advanced_energy_cube_upgrade_kit": "強化エネルギーキューブアップグレードキット",
+  "gui.electronics.energy_cube.upgraded": "%s にアップグレードしました",
   "block.electronics.void_liquid_pump": "液体ポンプ (虚無)",
   "item.electronics.wrench": "レンチ"
 }

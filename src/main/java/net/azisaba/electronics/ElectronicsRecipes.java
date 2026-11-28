@@ -38,6 +38,9 @@ final class ElectronicsRecipes {
         register(ElectronicsItems.BASIC_ENERGY_CUBE, new String[]{"CRC", "GAG", "CRC"}, Map.of(
                 'C', Material.COPPER_INGOT, 'R', Material.REDSTONE_BLOCK,
                 'G', Material.GLASS, 'A', Material.GOLD_INGOT));
+        register(ElectronicsItems.ADVANCED_ENERGY_CUBE_UPGRADE_KIT, new String[]{"RGR", "CDC", "RGR"}, Map.of(
+                'R', Material.REDSTONE_BLOCK, 'G', Material.GOLD_INGOT,
+                'C', Material.COPPER_INGOT, 'D', Material.COMPARATOR));
         register(ElectronicsItems.VOID_LIQUID_PUMP, new String[]{"IPI", "RHB", "ICI"}, Map.of(
                 'I', Material.IRON_INGOT, 'P', Material.PISTON, 'R', Material.REDSTONE,
                 'H', Material.HOPPER, 'B', Material.BUCKET, 'C', Material.IRON_CHAIN));

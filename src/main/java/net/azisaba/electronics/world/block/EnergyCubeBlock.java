@@ -4,7 +4,6 @@ import net.azisaba.electronics.Identifiers;
 import net.azisaba.electronics.util.ItemStackUtils;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.InteractResult;
-import net.azisaba.electronics.world.block.display.BlockDisplay;
 import net.azisaba.electronics.world.block.display.EnergyCubeBlockDisplay;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.ElectronicsBlockData;
@@ -123,7 +122,7 @@ public class EnergyCubeBlock extends ElectronicsBlock implements EnergyStorage {
     }
 
     @Override
-    public @NotNull BlockDisplay getBlockDisplay() {
+    public @NotNull EnergyCubeBlockDisplay getBlockDisplay() {
         return BLOCK_DISPLAY;
     }
 

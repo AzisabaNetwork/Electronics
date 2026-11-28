@@ -22,6 +22,8 @@ public class ElectronicsItems {
     public static final MetalDust GOLD_DUST = register(new MetalDust("gold_dust", Material.GOLD_INGOT));
     public static final BlockItem BASIC_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.BASIC_ENERGY_CUBE));
     public static final BlockItem ADVANCED_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.ADVANCED_ENERGY_CUBE));
+    public static final EnergyCubeUpgradeKit ADVANCED_ENERGY_CUBE_UPGRADE_KIT = register(new EnergyCubeUpgradeKit(
+            "advanced_energy_cube_upgrade_kit", ElectronicsBlocks.BASIC_ENERGY_CUBE, ElectronicsBlocks.ADVANCED_ENERGY_CUBE));
     public static final BlockItem VOID_LIQUID_PUMP = register(new BlockItem(ElectronicsBlocks.VOID_LIQUID_PUMP));
     public static final WrenchItem WRENCH = register(new WrenchItem());
 

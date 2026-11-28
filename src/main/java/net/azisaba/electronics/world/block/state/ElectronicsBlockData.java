@@ -22,6 +22,12 @@ public class ElectronicsBlockData extends BaseElectronicsBlockData<ElectronicsBl
         super(baseProperties, new HashMap<>());
     }
 
+    public @NotNull ElectronicsBlockData withOwnerBlock(@NotNull String blockId) {
+        var position = getBaseProperties();
+        return new ElectronicsBlockData(new BlockDataBaseProperties(blockId, position.x(), position.y(), position.z()),
+                new HashMap<>(getRawDataCopy()));
+    }
+
     @Override
     public @NotNull String getName() {
         return "simple";
