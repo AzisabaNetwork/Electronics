@@ -1,6 +1,10 @@
 {
   "block.electronics.generator": "Generator",
   "block.electronics.microwave": "Microwave",
+  "block.electronics.crusher": "Electric Crusher",
+  "item.electronics.iron_dust": "Iron Dust",
+  "item.electronics.copper_dust": "Copper Dust",
+  "item.electronics.gold_dust": "Gold Dust",
   "gui.electronics.microwave.start": "Start heating",
   "gui.electronics.microwave.busy": "The microwave is already heating",
   "gui.electronics.microwave.unsupported": "Insert cookable food",

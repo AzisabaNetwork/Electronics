@@ -1,5 +1,11 @@
 package net.azisaba.electronics.test;
 
+import net.azisaba.electronics.world.block.CrusherBlock;
+import net.azisaba.electronics.world.item.ElectronicsItems;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import org.bukkit.craftbukkit.CraftRegistry;
+import org.bukkit.inventory.RecipeChoice;
 import net.azisaba.electronics.serialization.codec.ExtraCodecs;
 import net.azisaba.electronics.world.block.ElectronicsBlocks;
 import net.azisaba.electronics.world.block.MicrowaveBlock;
@@ -31,6 +37,7 @@ public class SerializationTest {
     public static void setup() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        CraftRegistry.setMinecraftRegistry(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
         Registries.bootstrap();
     }
 
@@ -83,6 +90,43 @@ public class SerializationTest {
         Assertions.assertEquals(20, resumed.applyAsInt(20));
         Assertions.assertEquals(0, resumed.applyAsInt(20));
         Assertions.assertEquals(200, restored.getData(MicrowaveBlock.PROGRESS));
+    }
+
+    @Test
+    public void testCrusherPowerAndOutputCapacity() {
+        var crusher = ElectronicsBlocks.CRUSHER;
+        var data = new ElectronicsBlockData(new BlockDataBaseProperties("crusher", 0, 64, 0));
+        var power = crusher.createEnergyInput(null, data);
+        Assertions.assertEquals(0, power.applyAsInt(20));
+        Assertions.assertFalse(CrusherBlock.accepts(ItemStack.of(Material.IRON_ORE)));
+        for (Material material : new Material[]{Material.RAW_IRON, Material.RAW_COPPER, Material.RAW_GOLD}) {
+            Assertions.assertTrue(CrusherBlock.accepts(ItemStack.of(material)));
+        }
+
+        var ore = ItemStack.of(Material.RAW_IRON);
+        var dust = ElectronicsItems.IRON_DUST.defaultItemStack();
+        Assertions.assertSame(ElectronicsItems.IRON_DUST, ElectronicsItems.resolveItem(dust));
+        var choice = new RecipeChoice.ExactChoice(dust);
+        Assertions.assertTrue(choice.test(dust.asQuantity(2)));
+        Assertions.assertFalse(choice.test(ItemStack.of(dust.getType())));
+        Assertions.assertFalse(choice.test(ElectronicsItems.COPPER_DUST.defaultItemStack()));
+
+        CrusherBlock.setInput(data, ore);
+        data.setData(CrusherBlock.OUTPUT, dust.asQuantity(63));
+        Assertions.assertEquals(0, power.applyAsInt(20));
+        data.setData(CrusherBlock.OUTPUT, dust.asQuantity(62));
+        for (int i = 0; i < 119; i++) {
+            Assertions.assertEquals(20, power.applyAsInt(20));
+        }
+        Assertions.assertEquals(0, power.applyAsInt(0));
+        Assertions.assertEquals(2380, data.getData(CrusherBlock.PROGRESS));
+        CrusherBlock.setInput(data, ore.asQuantity(2));
+        Assertions.assertEquals(20, power.applyAsInt(20));
+        Assertions.assertEquals(0, power.applyAsInt(20));
+        Assertions.assertEquals(CrusherBlock.ENERGY_COST, data.getData(CrusherBlock.PROGRESS));
+        CrusherBlock.setInput(data, ItemStack.of(Material.RAW_GOLD));
+        Assertions.assertNull(data.getData(CrusherBlock.PROGRESS));
+        Assertions.assertEquals(0, power.applyAsInt(20));
     }
 
     @Test

@@ -3,9 +3,11 @@ package net.azisaba.electronics.world.item;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.azisaba.electronics.world.block.ElectronicsBlock;
+import net.kyori.adventure.key.Key;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Locale;
 import java.util.Objects;
 
 public class BlockItem extends ElectronicsItem {
@@ -34,7 +36,7 @@ public class BlockItem extends ElectronicsItem {
         ItemStack defaultItemStack = block.defaultItemStack();
         ItemStack stack = super.defaultItemStack().withType(defaultItemStack.getType());
         stack.setData(DataComponentTypes.ITEM_NAME, block.getDisplayName());
-        stack.resetData(DataComponentTypes.CUSTOM_MODEL_DATA);
+        stack.setData(DataComponentTypes.ITEM_MODEL, Key.key("electronics", block.getName().toLowerCase(Locale.ROOT)));
         for (DataComponentType dataType : defaultItemStack.getDataTypes()) {
             if (!defaultItemStack.isDataOverridden(dataType)) continue;
             if (dataType instanceof DataComponentType.Valued<?> valuedDataType) {

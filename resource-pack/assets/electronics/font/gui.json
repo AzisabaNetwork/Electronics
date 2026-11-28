@@ -2,6 +2,27 @@
   "providers": [
     {
       "type": "bitmap",
+      "file": "electronics:gui/crusher.png",
+      "ascent": 13,
+      "height": 150,
+      "chars": [
+        "\ue007"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "electronics:gui/crusher_progress_steps.png",
+      "ascent": -9,
+      "height": 8,
+      "chars": [
+        "\ue1c0\ue1c1\ue1c2\ue1c3\ue1c4\ue1c5\ue1c6\ue1c7\ue1c8\ue1c9\ue1ca",
+        "\ue1cb\ue1cc\ue1cd\ue1ce\ue1cf\ue1d0\ue1d1\ue1d2\ue1d3\ue1d4\ue1d5",
+        "\ue1d6\ue1d7\ue1d8\ue1d9\ue1da\ue1db\ue1dc\ue1dd\ue1de\ue1df\ue1e0",
+        "\ue1e1\ue1e2\ue1e3\ue1e4\ue1e5\ue1e6\ue1e7\ue1e8\ue1e9\ue1ea\ue1eb"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "electronics:gui/microwave.png",
       "ascent": 13,
       "height": 150,

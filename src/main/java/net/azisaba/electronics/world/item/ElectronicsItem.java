@@ -1,17 +1,19 @@
 package net.azisaba.electronics.world.item;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.CustomModelData;
 import net.azisaba.electronics.Identifiers;
 import net.azisaba.electronics.util.Named;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.InteractResult;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Locale;
 
 @SuppressWarnings("UnstableApiUsage")
 public abstract class ElectronicsItem implements Named {
@@ -27,7 +29,7 @@ public abstract class ElectronicsItem implements Named {
         ItemStack item = new ItemStack(Material.STICK);
         item.editPersistentDataContainer(pdc -> pdc.set(Identifiers.ITEM_TYPE, PersistentDataType.STRING, getName()));
         item.setData(DataComponentTypes.ITEM_NAME, Component.text(getCapitalizedName()));
-        item.setData(DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData().addString("e9s_" + getName()).build());
+        item.setData(DataComponentTypes.ITEM_MODEL, Key.key("electronics", getName().toLowerCase(Locale.ROOT)));
         return item;
     }
 

@@ -1,6 +1,10 @@
 {
   "block.electronics.generator": "発電機",
   "block.electronics.microwave": "電子レンジ",
+  "block.electronics.crusher": "電動粉砕機",
+  "item.electronics.iron_dust": "鉄の粉",
+  "item.electronics.copper_dust": "銅の粉",
+  "item.electronics.gold_dust": "金の粉",
   "gui.electronics.microwave.start": "加熱を開始",
   "gui.electronics.microwave.busy": "電子レンジは加熱中です",
   "gui.electronics.microwave.unsupported": "加熱できる食材を入れてください",

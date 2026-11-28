@@ -2,9 +2,16 @@ package net.azisaba.electronics;
 
 import net.azisaba.electronics.world.item.ElectronicsItem;
 import net.azisaba.electronics.world.item.ElectronicsItems;
+import net.azisaba.electronics.world.item.MetalDust;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.BlastingRecipe;
+import org.bukkit.inventory.FurnaceRecipe;
+import org.bukkit.inventory.RecipeChoice;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.Keyed;
+import org.bukkit.inventory.Recipe;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashSet;
@@ -34,6 +41,12 @@ final class ElectronicsRecipes {
         register(ElectronicsItems.VOID_LIQUID_PUMP, new String[]{"IPI", "RHB", "ICI"}, Map.of(
                 'I', Material.IRON_INGOT, 'P', Material.PISTON, 'R', Material.REDSTONE,
                 'H', Material.HOPPER, 'B', Material.BUCKET, 'C', Material.IRON_CHAIN));
+        register(ElectronicsItems.CRUSHER, new String[]{"IRI", "PGP", "ICI"}, Map.of(
+                'I', Material.IRON_INGOT, 'R', Material.REDSTONE, 'P', Material.PISTON,
+                'G', Material.GRINDSTONE, 'C', Material.COPPER_INGOT));
+        registerSmelting(ElectronicsItems.IRON_DUST);
+        registerSmelting(ElectronicsItems.COPPER_DUST);
+        registerSmelting(ElectronicsItems.GOLD_DUST);
     }
 
     private void register(ElectronicsItem result, String[] shape, Map<Character, Material> ingredients) {
@@ -41,6 +54,19 @@ final class ElectronicsRecipes {
         ShapedRecipe recipe = new ShapedRecipe(key, result.defaultItemStack());
         recipe.shape(shape);
         ingredients.forEach(recipe::setIngredient);
+        registerRecipe(recipe);
+    }
+
+    private void registerSmelting(MetalDust dust) {
+        var ingredient = new RecipeChoice.ExactChoice(dust.defaultItemStack());
+        registerRecipe(new FurnaceRecipe(new NamespacedKey(plugin, dust.getName() + "_smelting"),
+                ItemStack.of(dust.ingot()), ingredient, 0.1f, 200));
+        registerRecipe(new BlastingRecipe(new NamespacedKey(plugin, dust.getName() + "_blasting"),
+                ItemStack.of(dust.ingot()), ingredient, 0.1f, 100));
+    }
+
+    private <R extends Recipe & Keyed> void registerRecipe(R recipe) {
+        NamespacedKey key = recipe.getKey();
         if (plugin.getServer().addRecipe(recipe)) {
             registered.add(key);
         } else {

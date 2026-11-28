@@ -12,6 +12,8 @@ public interface Electronics {
 
     void openMicrowaveMenu(@NotNull BlockInteractData interaction);
 
+    void openCrusherMenu(@NotNull BlockInteractData interaction);
+
     void openEnergyCubeMenu(@NotNull BlockInteractData interaction);
 
     @NotNull

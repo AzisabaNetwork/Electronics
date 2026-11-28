@@ -1,5 +1,7 @@
 package net.azisaba.electronics.world.item;
 
+import org.bukkit.Material;
+
 import net.azisaba.electronics.Identifiers;
 import net.azisaba.electronics.Registries;
 import net.azisaba.electronics.world.block.ElectronicsBlocks;
@@ -11,6 +13,10 @@ import org.jetbrains.annotations.Nullable;
 public class ElectronicsItems {
     public static final BlockItem GENERATOR = register(new BlockItem(ElectronicsBlocks.GENERATOR));
     public static final BlockItem MICROWAVE = register(new BlockItem(ElectronicsBlocks.MICROWAVE));
+    public static final BlockItem CRUSHER = register(new BlockItem(ElectronicsBlocks.CRUSHER));
+    public static final MetalDust IRON_DUST = register(new MetalDust("iron_dust", Material.IRON_INGOT));
+    public static final MetalDust COPPER_DUST = register(new MetalDust("copper_dust", Material.COPPER_INGOT));
+    public static final MetalDust GOLD_DUST = register(new MetalDust("gold_dust", Material.GOLD_INGOT));
     public static final BlockItem BASIC_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.BASIC_ENERGY_CUBE));
     public static final BlockItem VOID_LIQUID_PUMP = register(new BlockItem(ElectronicsBlocks.VOID_LIQUID_PUMP));
     public static final WrenchItem WRENCH = register(new WrenchItem());

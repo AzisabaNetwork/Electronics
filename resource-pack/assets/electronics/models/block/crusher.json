@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "electronics:block/crusher_rollers",
+    "top": "electronics:block/crusher_intake",
+    "bottom": "electronics:block/crusher_intake",
+    "particle": "electronics:block/crusher_rollers"
+  }
+}

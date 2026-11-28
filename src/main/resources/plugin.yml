@@ -2,6 +2,8 @@ name: Electronics
 version: '@version@'
 main: net.azisaba.electronics.ElectronicsPlugin
 api-version: '@apiVersion@'
+loadbefore:
+  - JReiProxyServer
 commands:
   electronics:
     permission: electronics.command

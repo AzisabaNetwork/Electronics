@@ -5,7 +5,7 @@ import net.azisaba.electronics.listeners.BlockListener;
 import net.azisaba.electronics.listeners.ChunkListener;
 import net.azisaba.electronics.listeners.EnergyCubeMenu;
 import net.azisaba.electronics.listeners.GeneratorMenu;
-import net.azisaba.electronics.listeners.MicrowaveMenu;
+import net.azisaba.electronics.listeners.ProcessingMenu;
 import net.azisaba.electronics.listeners.PlayerListener;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.EnergyTransfer;
@@ -32,12 +32,17 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
     private final ReentrantReadWriteLock loadedRegionsLock = new ReentrantReadWriteLock();
     private final GeneratorMenu generatorMenu = new GeneratorMenu(this);
     private final EnergyCubeMenu energyCubeMenu = new EnergyCubeMenu();
-    private final MicrowaveMenu microwaveMenu = new MicrowaveMenu();
+    private final ProcessingMenu processingMenu = new ProcessingMenu();
     private final ElectronicsRecipes recipes = new ElectronicsRecipes(this);
 
     @Override
     public void openMicrowaveMenu(@NotNull BlockInteractData interaction) {
-        microwaveMenu.open(interaction);
+        processingMenu.open(interaction);
+    }
+
+    @Override
+    public void openCrusherMenu(@NotNull BlockInteractData interaction) {
+        processingMenu.open(interaction);
     }
 
     @Override
@@ -69,7 +74,7 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         recipes.unregister();
         generatorMenu.closeAll();
         energyCubeMenu.closeAll();
-        microwaveMenu.closeAll();
+        processingMenu.closeAll();
         loadedRegionsLock.writeLock().lock();
         try {
             loadedRegions.forEach(regionFile -> {
@@ -91,32 +96,39 @@ public class ElectronicsPlugin extends JavaPlugin implements Electronics {
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(generatorMenu, this);
         getServer().getPluginManager().registerEvents(energyCubeMenu, this);
-        getServer().getPluginManager().registerEvents(microwaveMenu, this);
+        getServer().getPluginManager().registerEvents(processingMenu, this);
     }
 
     private void registerScheduler() {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             EnergyTransfer energyTransfer = new EnergyTransfer();
+            List<RegionFile> regions;
             loadedRegionsLock.readLock().lock();
             try {
-                loadedRegions.forEach(regionFile -> {
-                    World world = Bukkit.getWorld(regionFile.getWorld());
-                    if (world == null) return;
-                    for (BaseElectronicsBlockData<?> blockData : regionFile.getStatesCopy().values()) {
-                        var position = blockData.getBaseProperties();
-                        if (world.isChunkLoaded(position.x() >> 4, position.z() >> 4)) {
-                            blockData.getBlock().tick(regionFile, world, blockData);
-                            energyTransfer.add(world, regionFile, blockData);
-                        }
-                    }
-                });
+                regions = List.copyOf(loadedRegions);
             } finally {
                 loadedRegionsLock.readLock().unlock();
             }
+            // Machine ticks can dispatch Bukkit events whose listeners load another region.
+            regions.forEach(regionFile -> {
+                World world = Bukkit.getWorld(regionFile.getWorld());
+                if (world == null) return;
+                for (BaseElectronicsBlockData<?> blockData : regionFile.getStatesCopy().values()) {
+                    var position = blockData.getBaseProperties();
+                    if (!world.isChunkLoaded(position.x() >> 4, position.z() >> 4)) continue;
+                    Location location = new Location(world, position.x(), position.y(), position.z());
+                    if (regionFile.getBlockData(location) != blockData) continue;
+                    blockData.getBlock().tick(regionFile, world, blockData);
+                    if (world.isChunkLoaded(position.x() >> 4, position.z() >> 4)
+                            && regionFile.getBlockData(location) == blockData) {
+                        energyTransfer.add(world, regionFile, blockData);
+                    }
+                }
+            });
             energyTransfer.transfer();
             generatorMenu.refresh();
             energyCubeMenu.refresh();
-            microwaveMenu.refresh();
+            processingMenu.refresh();
         }, 1, 1);
     }
 

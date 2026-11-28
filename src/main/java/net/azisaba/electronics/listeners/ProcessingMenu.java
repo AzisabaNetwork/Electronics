@@ -3,6 +3,7 @@ package net.azisaba.electronics.listeners;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.RegionFile;
 import net.azisaba.electronics.world.block.MicrowaveBlock;
+import net.azisaba.electronics.world.block.CrusherBlock;
 import net.azisaba.electronics.world.block.state.key.ItemStackKey;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-public final class MicrowaveMenu implements Listener {
+public final class ProcessingMenu implements Listener {
     private static final int INPUT_SLOT = 1;
     private static final int OUTPUT_SLOT = 7;
     private static final int START_SLOT = 13;
@@ -76,7 +77,7 @@ public final class MicrowaveMenu implements Listener {
         RegionFile region = session.activeRegion();
         if (region == null) return;
 
-        if (slot == START_SLOT && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT)) {
+        if (!session.crusher && slot == START_SLOT && (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.RIGHT)) {
             var result = MicrowaveBlock.start(session.interaction.data());
             if (result == MicrowaveBlock.StartResult.STARTED) {
                 region.markDirty();
@@ -91,14 +92,14 @@ public final class MicrowaveMenu implements Listener {
                 }));
             }
         } else if (slot == OUTPUT_SLOT || (slot == INPUT_SLOT && !session.heating())) {
-            ItemStackKey key = slot == OUTPUT_SLOT ? MicrowaveBlock.OUTPUT : MicrowaveBlock.INPUT;
+            ItemStackKey key = slot == OUTPUT_SLOT ? session.outputKey : session.inputKey;
             if (changeSlot(session, event, key)) region.markDirty();
         } else if (slot >= top.getSize() && event.isShiftClick() && !session.heating()) {
             ItemStack source = normalized(event.getCurrentItem());
-            ItemStack input = session.interaction.data().getData(MicrowaveBlock.INPUT);
-            int moved = insertable(input, source);
+            ItemStack input = session.interaction.data().getData(session.inputKey);
+            int moved = session.accepts(source) ? insertable(input, source) : 0;
             if (moved > 0) {
-                session.interaction.data().setData(MicrowaveBlock.INPUT, source.asQuantity(amount(input) + moved));
+                saveStack(session, session.inputKey, source.asQuantity(amount(input) + moved));
                 event.setCurrentItem(quantity(source, source.getAmount() - moved));
                 region.markDirty();
             }
@@ -125,28 +126,32 @@ public final class MicrowaveMenu implements Listener {
         }
         if (cursor == null) return false;
 
-        if (key == MicrowaveBlock.OUTPUT) {
+        if (key == session.outputKey) {
             if (stack == null || !stack.isSimilar(cursor)) return false;
             int taken = Math.min(stack.getAmount(), cursor.getMaxStackSize() - cursor.getAmount());
             if (taken <= 0) return false;
             event.getView().setCursor(cursor.asQuantity(cursor.getAmount() + taken));
             saveStack(session, key, quantity(stack, stack.getAmount() - taken));
+        } else if (!session.accepts(cursor)) {
+            return false;
         } else if (click == ClickType.LEFT && stack != null && !stack.isSimilar(cursor)
                 && cursor.getAmount() <= cursor.getMaxStackSize()) {
             event.getView().setCursor(stack.clone());
-            data.setData(key, cursor.clone());
+            saveStack(session, key, cursor.clone());
         } else {
             int moved = insertable(stack, cursor);
             if (click == ClickType.RIGHT) moved = Math.min(moved, 1);
             if (moved <= 0) return false;
             event.getView().setCursor(quantity(cursor, cursor.getAmount() - moved));
-            data.setData(key, cursor.asQuantity(amount(stack) + moved));
+            saveStack(session, key, cursor.asQuantity(amount(stack) + moved));
         }
         return true;
     }
 
     private static void saveStack(Session session, ItemStackKey key, ItemStack item) {
-        if (item == null) {
+        if (session.crusher && key == session.inputKey) {
+            CrusherBlock.setInput(session.interaction.data(), item);
+        } else if (item == null) {
             session.interaction.data().removeData(key);
         } else {
             session.interaction.data().setData(key, item);
@@ -159,6 +164,7 @@ public final class MicrowaveMenu implements Listener {
         if (!(top.getHolder(false) instanceof Session session)) return;
         if (event.getRawSlots().stream().noneMatch(slot -> slot < top.getSize())) return;
         if (session.heating() || session.activeRegion() == null
+                || !session.accepts(event.getNewItems().get(INPUT_SLOT))
                 || event.getRawSlots().stream().anyMatch(slot -> slot < top.getSize() && slot != INPUT_SLOT)) {
             event.setCancelled(true);
         }
@@ -170,7 +176,7 @@ public final class MicrowaveMenu implements Listener {
         ItemStack input = event.getNewItems().get(INPUT_SLOT);
         RegionFile region = session.activeRegion();
         if (input != null && region != null) {
-            session.interaction.data().setData(MicrowaveBlock.INPUT, input.clone());
+            saveStack(session, session.inputKey, input.clone());
             region.markDirty();
             for (Session viewer : sessions) {
                 if (viewer != session && viewer.interaction.data() == session.interaction.data()) viewer.renderItems();
@@ -204,13 +210,23 @@ public final class MicrowaveMenu implements Listener {
     private static final class Session implements InventoryHolder {
         private final BlockInteractData interaction;
         private final Inventory inventory;
+        private final boolean crusher;
+        private final ItemStackKey inputKey;
+        private final ItemStackKey outputKey;
+        private final MenuTextures.Gauge gauge;
         private int displayedFill;
 
         private Session(BlockInteractData interaction) {
             this.interaction = interaction;
+            this.crusher = interaction.data().getBlock() instanceof CrusherBlock;
+            this.inputKey = crusher ? CrusherBlock.INPUT : MicrowaveBlock.INPUT;
+            this.outputKey = crusher ? CrusherBlock.OUTPUT : MicrowaveBlock.OUTPUT;
+            this.gauge = crusher ? MenuTextures.Gauge.CRUSHER : MenuTextures.Gauge.MICROWAVE;
             this.displayedFill = fill();
-            this.inventory = Bukkit.createInventory(this, 18, MenuTextures.Gauge.MICROWAVE.title(displayedFill));
-            inventory.setItem(START_SLOT, MenuTextures.transparentTooltip(Component.translatable("gui.electronics.microwave.start")));
+            this.inventory = Bukkit.createInventory(this, 18, gauge.title(displayedFill));
+            if (!crusher) {
+                inventory.setItem(START_SLOT, MenuTextures.transparentTooltip(Component.translatable("gui.electronics.microwave.start")));
+            }
             renderItems();
         }
 
@@ -234,11 +250,16 @@ public final class MicrowaveMenu implements Listener {
         }
 
         private boolean heating() {
-            return interaction.data().getDataOrDefault(MicrowaveBlock.TARGET, 0) > 0;
+            return !crusher && interaction.data().getDataOrDefault(MicrowaveBlock.TARGET, 0) > 0;
+        }
+
+        private boolean accepts(ItemStack item) {
+            return !crusher || CrusherBlock.accepts(item);
         }
 
         private int fill() {
             var data = interaction.data();
+            if (crusher) return gauge.fill(data.getDataOrDefault(CrusherBlock.PROGRESS, 0), CrusherBlock.ENERGY_COST);
             int target = data.getDataOrDefault(MicrowaveBlock.TARGET, 0);
             return target == 0 ? 0 : MenuTextures.Gauge.MICROWAVE.fill(data.getDataOrDefault(MicrowaveBlock.PROGRESS, 0), target);
         }
@@ -247,14 +268,14 @@ public final class MicrowaveMenu implements Listener {
             renderItems();
             int fill = fill();
             if (fill != displayedFill) {
-                MenuTextures.updateTitle(interaction.player(), MenuTextures.Gauge.MICROWAVE.title(fill));
+                MenuTextures.updateTitle(interaction.player(), gauge.title(fill));
                 displayedFill = fill;
             }
         }
 
         private void renderItems() {
-            show(INPUT_SLOT, interaction.data().getData(MicrowaveBlock.INPUT));
-            show(OUTPUT_SLOT, interaction.data().getData(MicrowaveBlock.OUTPUT));
+            show(INPUT_SLOT, interaction.data().getData(inputKey));
+            show(OUTPUT_SLOT, interaction.data().getData(outputKey));
         }
 
         private void show(int slot, ItemStack item) {
