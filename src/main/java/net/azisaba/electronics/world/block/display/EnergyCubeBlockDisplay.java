@@ -1,7 +1,7 @@
 package net.azisaba.electronics.world.block.display;
 
 import net.azisaba.electronics.Identifiers;
-import net.azisaba.electronics.world.block.BasicEnergyCubeBlock;
+import net.azisaba.electronics.world.block.EnergyCubeBlock;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.BlockDataBaseProperties;
 import org.bukkit.Location;
@@ -31,7 +31,7 @@ public class EnergyCubeBlockDisplay extends SimpleBlockDisplay {
 
     public void updateOutputFace(@NotNull Location location, @NotNull BaseElectronicsBlockData<?> data) {
         destroyOutputFace(location);
-        BlockFace face = data.getData(BasicEnergyCubeBlock.OUTPUT_FACE);
+        BlockFace face = data.getData(EnergyCubeBlock.OUTPUT_FACE);
         if (face == null || !face.isCartesian()) return;
 
         Location center = entityLocation(location);

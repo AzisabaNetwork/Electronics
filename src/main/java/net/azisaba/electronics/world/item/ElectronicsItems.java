@@ -21,6 +21,7 @@ public class ElectronicsItems {
     public static final MetalDust COPPER_DUST = register(new MetalDust("copper_dust", Material.COPPER_INGOT));
     public static final MetalDust GOLD_DUST = register(new MetalDust("gold_dust", Material.GOLD_INGOT));
     public static final BlockItem BASIC_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.BASIC_ENERGY_CUBE));
+    public static final BlockItem ADVANCED_ENERGY_CUBE = register(new BlockItem(ElectronicsBlocks.ADVANCED_ENERGY_CUBE));
     public static final BlockItem VOID_LIQUID_PUMP = register(new BlockItem(ElectronicsBlocks.VOID_LIQUID_PUMP));
     public static final WrenchItem WRENCH = register(new WrenchItem());
 

@@ -18,7 +18,7 @@ import net.azisaba.electronics.Registries;
 import net.azisaba.electronics.binarytag.CompoundTag;
 import net.azisaba.electronics.binarytag.StringTag;
 import net.azisaba.electronics.binarytag.Tag;
-import net.azisaba.electronics.world.block.BasicEnergyCubeBlock;
+import net.azisaba.electronics.world.block.EnergyCubeBlock;
 import net.azisaba.electronics.world.block.GeneratorBlock;
 import net.azisaba.electronics.world.block.state.BaseElectronicsBlockData;
 import net.azisaba.electronics.world.block.state.key.BlockDataKey;
@@ -48,7 +48,7 @@ public class SerializationTest {
                 GeneratorBlock.BURN_TIME, 80,
                 GeneratorBlock.TOTAL_BURN_TIME, 160,
                 GeneratorBlock.STORED_ENERGY, 1200,
-                BasicEnergyCubeBlock.OUTPUT_FACE, BlockFace.UP
+                EnergyCubeBlock.OUTPUT_FACE, BlockFace.UP
         );
 
         var codec = BaseElectronicsBlockData.PROPERTIES_CODEC;

@@ -14,7 +14,8 @@
   "gui.electronics.microwave.busy": "The microwave is already heating",
   "gui.electronics.microwave.unsupported": "Insert cookable food",
   "gui.electronics.microwave.output_full": "Clear the output slot before starting",
-  "block.electronics.basic_energy_cube": "Energy Cube",
+  "block.electronics.basic_energy_cube": "Energy Cube (Basic)",
+  "block.electronics.advanced_energy_cube": "Energy Cube (Advanced)",
   "block.electronics.void_liquid_pump": "Liquid Pump (Void)",
   "item.electronics.wrench": "Wrench"
 }

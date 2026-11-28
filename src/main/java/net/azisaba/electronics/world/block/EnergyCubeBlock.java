@@ -25,7 +25,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStorage {
+public class EnergyCubeBlock extends ElectronicsBlock implements EnergyStorage {
     private static final NamespacedKey ITEM_STORED_ENERGY = new NamespacedKey("electronics", "stored_energy");
     private static final EnergyCubeBlockDisplay BLOCK_DISPLAY =
             new EnergyCubeBlockDisplay(
@@ -33,13 +33,25 @@ public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStor
                             .itemModel(Key.key("electronics", "energy_cube"))
                             .build());
 
-    public static final int MAX_STORED_ENERGY = 500000;
-    private static final int MAX_ENERGY_TRANSFER_PER_TICK = 500;
     public static final IntegerKey STORED_ENERGY = new IntegerKey("stored_energy");
     public static final BlockFaceKey OUTPUT_FACE = new BlockFaceKey("output_face");
+    private final Tier tier;
 
-    public BasicEnergyCubeBlock(@NotNull String name, @NotNull BlockProperties properties) {
+    public EnergyCubeBlock(@NotNull String name, @NotNull BlockProperties properties, @NotNull Tier tier) {
         super(name, properties);
+        this.tier = tier;
+    }
+
+    public @NotNull Tier getTier() {
+        return tier;
+    }
+
+    public int getMaxStoredEnergy() {
+        return tier.maxStoredEnergy;
+    }
+
+    public int getMaxEnergyTransferPerTick() {
+        return tier.maxEnergyTransferPerTick;
     }
 
     @Override
@@ -58,12 +70,12 @@ public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStor
 
     @Override
     public void writeRecoveryData(@NotNull ItemStack itemStack, @NotNull BaseElectronicsBlockData<?> blockData) {
-        int energy = Math.clamp(blockData.getDataOrDefault(STORED_ENERGY, 0), 0, MAX_STORED_ENERGY);
+        int energy = Math.clamp(blockData.getDataOrDefault(STORED_ENERGY, 0), 0, getMaxStoredEnergy());
         if (energy > 0) {
             itemStack.editPersistentDataContainer(tags -> tags.set(ITEM_STORED_ENERGY, PersistentDataType.INTEGER, energy));
         }
         itemStack.lore(List.of(
-                Component.text("Stored energy: %d / %d %s".formatted(energy, MAX_STORED_ENERGY, Identifiers.ENERGY_UNIT), NamedTextColor.WHITE)
+                Component.text("蓄電量: %,d / %,d %s".formatted(energy, getMaxStoredEnergy(), Identifiers.ENERGY_UNIT), NamedTextColor.WHITE)
                         .decoration(TextDecoration.ITALIC, false)
         ));
     }
@@ -74,24 +86,24 @@ public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStor
         BaseElectronicsBlockData<?> data = super.createBlockData(location, item, itemStack);
         int energy = itemStack.getPersistentDataContainer().getOrDefault(ITEM_STORED_ENERGY, PersistentDataType.INTEGER, 0);
         if (energy > 0) {
-            data.setData(STORED_ENERGY, Math.min(energy, MAX_STORED_ENERGY));
+            data.setData(STORED_ENERGY, Math.min(energy, getMaxStoredEnergy()));
         }
         return data;
     }
 
     @Override
     public int energyCapacity() {
-        return MAX_STORED_ENERGY;
+        return getMaxStoredEnergy();
     }
 
     @Override
     public int energyOutputLimit() {
-        return MAX_ENERGY_TRANSFER_PER_TICK;
+        return getMaxEnergyTransferPerTick();
     }
 
     @Override
     public int energyInputLimit() {
-        return MAX_ENERGY_TRANSFER_PER_TICK;
+        return getMaxEnergyTransferPerTick();
     }
 
     @Override
@@ -124,6 +136,24 @@ public class BasicEnergyCubeBlock extends ElectronicsBlock implements EnergyStor
 
     @Override
     public @NotNull Component getDisplayName() {
-        return Component.translatable("block.electronics.basic_energy_cube");
+        return Component.translatable("block.electronics." + tier.name().toLowerCase() + "_energy_cube");
+    }
+
+    public enum Tier {
+        BASIC(500_000, 500),
+        ADVANCED(2_000_000, 2_000),
+        ;
+
+        public final int maxStoredEnergy;
+        public final int maxEnergyTransferPerTick;
+
+        Tier(int maxStoredEnergy, int maxEnergyTransferPerTick) {
+            this.maxStoredEnergy = maxStoredEnergy;
+            this.maxEnergyTransferPerTick = maxEnergyTransferPerTick;
+        }
+
+        public @NotNull EnergyCubeBlock create(@NotNull String name, @NotNull BlockProperties properties) {
+            return new EnergyCubeBlock(name, properties, this);
+        }
     }
 }

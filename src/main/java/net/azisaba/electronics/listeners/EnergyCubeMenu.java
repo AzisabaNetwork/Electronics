@@ -3,7 +3,7 @@ package net.azisaba.electronics.listeners;
 import net.azisaba.electronics.Identifiers;
 import net.azisaba.electronics.world.BlockInteractData;
 import net.azisaba.electronics.world.RegionFile;
-import net.azisaba.electronics.world.block.BasicEnergyCubeBlock;
+import net.azisaba.electronics.world.block.EnergyCubeBlock;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -111,8 +111,9 @@ public final class EnergyCubeMenu implements Listener {
         private Session(BlockInteractData interaction) {
             this.interaction = interaction;
             this.center = interaction.location().toCenterLocation();
-            int energy = storedEnergy();
-            this.displayedFill = MenuTextures.Gauge.ENERGY_CUBE.fill(energy, BasicEnergyCubeBlock.MAX_STORED_ENERGY);
+            int maxEnergy = getBlock().getMaxStoredEnergy();
+            int energy = storedEnergy(maxEnergy);
+            this.displayedFill = MenuTextures.Gauge.ENERGY_CUBE.fill(energy, maxEnergy);
             this.inventory = Bukkit.createInventory(this, 18, MenuTextures.Gauge.ENERGY_CUBE.title(displayedFill));
             updateTooltip(energy);
         }
@@ -120,6 +121,10 @@ public final class EnergyCubeMenu implements Listener {
         @Override
         public @NotNull Inventory getInventory() {
             return inventory;
+        }
+
+        public @NotNull EnergyCubeBlock getBlock() {
+            return (EnergyCubeBlock) interaction.data().getBlock();
         }
 
         private boolean isOpen() {
@@ -138,24 +143,25 @@ public final class EnergyCubeMenu implements Listener {
             return region != null && region.getBlockData(center) == interaction.data();
         }
 
-        private int storedEnergy() {
-            return Math.clamp(interaction.data().getDataOrDefault(BasicEnergyCubeBlock.STORED_ENERGY, 0),
-                    0, BasicEnergyCubeBlock.MAX_STORED_ENERGY);
+        private int storedEnergy(int maxEnergy) {
+            return Math.clamp(interaction.data().getDataOrDefault(EnergyCubeBlock.STORED_ENERGY, 0),
+                    0, maxEnergy);
         }
 
         private void updateTooltip(int energy) {
             Component label = Component.text(String.format(Locale.ROOT, "蓄電量 %,d / %,d %s",
-                    energy, BasicEnergyCubeBlock.MAX_STORED_ENERGY, Identifiers.ENERGY_UNIT));
+                    energy, getBlock().getMaxStoredEnergy(), Identifiers.ENERGY_UNIT));
             inventory.setItem(GAUGE_TOOLTIP_SLOT, MenuTextures.transparentTooltip(label));
             displayedEnergy = energy;
         }
 
         private void render() {
-            int energy = storedEnergy();
+            int maxEnergy = getBlock().getMaxStoredEnergy();
+            int energy = storedEnergy(maxEnergy);
             if (energy == displayedEnergy) return;
 
             updateTooltip(energy);
-            int fill = MenuTextures.Gauge.ENERGY_CUBE.fill(energy, BasicEnergyCubeBlock.MAX_STORED_ENERGY);
+            int fill = MenuTextures.Gauge.ENERGY_CUBE.fill(energy, maxEnergy);
             if (fill != displayedFill) {
                 MenuTextures.updateTitle(interaction.player(), MenuTextures.Gauge.ENERGY_CUBE.title(fill));
                 displayedFill = fill;

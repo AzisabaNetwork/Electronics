@@ -13,7 +13,8 @@ public class ElectronicsBlocks {
     public static final CrusherBlock CRUSHER = register("crusher", CrusherBlock::new, BlockProperties.builder().swingHandOnInteract(true).build());
     public static final ElectricFurnaceBlock ELECTRIC_FURNACE = register("electric_furnace", ElectricFurnaceBlock::new,
             BlockProperties.builder().swingHandOnInteract(true).build());
-    public static final BasicEnergyCubeBlock BASIC_ENERGY_CUBE = register("basic_energy_cube", BasicEnergyCubeBlock::new, BlockProperties.builder().swingHandOnInteract(true).build());
+    public static final EnergyCubeBlock BASIC_ENERGY_CUBE = register("basic_energy_cube", EnergyCubeBlock.Tier.BASIC::create, BlockProperties.builder().swingHandOnInteract(true).build());
+    public static final EnergyCubeBlock ADVANCED_ENERGY_CUBE = register("advanced_energy_cube", EnergyCubeBlock.Tier.ADVANCED::create, BlockProperties.builder().swingHandOnInteract(true).build());
     public static final VoidLiquidPumpBlock VOID_LIQUID_PUMP = register("void_liquid_pump", VoidLiquidPumpBlock::new, BlockProperties.builder().build());
 
     public static <T extends ElectronicsBlock> T register(@NotNull String name, @NotNull BiFunction<String, BlockProperties, T> blockSupplier, @NotNull BlockProperties properties) {
