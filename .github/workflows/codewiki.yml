@@ -25,6 +25,7 @@ jobs:
       - uses: acrylic-style/codewiki@f2411b4330a2fa328937a469ec91c6f91110b3f1
         with:
           api_key: ${{ secrets.OPENAI_API_KEY }}
+          backend: agents
           model: gpt-6-luna
           publish_target: wiki
           github_token: ${{ github.token }}
